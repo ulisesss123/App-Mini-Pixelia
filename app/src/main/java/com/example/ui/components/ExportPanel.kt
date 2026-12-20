@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.engine.ImageDecoderUtil
 import com.example.model.OutputFormat
+import com.example.model.PdfPageSize
 import com.example.model.ResizePreset
 import com.example.model.StudioSwatches
 import com.example.ui.theme.ElevatedCard
@@ -71,6 +72,7 @@ fun ExportPanel(
     onFormatChange: (OutputFormat) -> Unit,
     onQualityChange: (Int) -> Unit,
     onResizeChange: (ResizePreset) -> Unit,
+    onPdfPageSizeChange: (PdfPageSize) -> Unit = {},
     onFlattenColorChange: (Long) -> Unit,
     onFixExtension: () -> Unit = {},
     onSaveGallery: () -> Unit,
@@ -305,14 +307,46 @@ fun ExportPanel(
             }
         }
 
-        // Flatten background picker if exporting transparent image to JPEG
+        // PDF Page Size selector (only when PDF format is selected)
+        if (cfg.format == OutputFormat.PDF) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Página", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                PdfPageSize.entries.forEach { sizeOption ->
+                    val selected = cfg.pdfPageSize == sizeOption
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onPdfPageSizeChange(sizeOption) },
+                        label = { Text(sizeOption.label, style = MaterialTheme.typography.labelMedium) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = StudioCyan.copy(alpha = 0.22f),
+                            selectedLabelColor = StudioCyan,
+                            containerColor = ElevatedCard,
+                            labelColor = TextSecondary
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = selected,
+                            borderColor = HairlineBorder,
+                            selectedBorderColor = StudioCyan
+                        ),
+                        modifier = Modifier.testTag("pdf_page_${sizeOption.name.lowercase()}")
+                    )
+                }
+            }
+        }
+
+        // Flatten background picker if exporting transparent image to JPEG or PDF
         if (!cfg.format.supportsTransparency && state.cutoutApplied) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Fondo JPEG:", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text("Fondo ${cfg.format.displayName}:", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 StudioSwatches.flattenColors.forEach { argb ->
                     val selected = cfg.flattenColorArgb == argb
                     Box(
@@ -357,7 +391,11 @@ fun ExportPanel(
                 } else {
                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Guardar", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(
+                        text = if (cfg.format == OutputFormat.PDF) "Guardar PDF" else "Guardar",
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1
+                    )
                 }
             }
 

@@ -12,6 +12,7 @@ import androidx.core.content.FileProvider
 import com.example.model.ExportConfig
 import com.example.model.ExportedItem
 import com.example.model.OutputFormat
+import com.example.model.PdfPageSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -28,10 +29,11 @@ object ExportManager {
         bitmap: Bitmap,
         format: OutputFormat,
         quality: Int,
-        flattenColorArgb: Int
+        flattenColorArgb: Int,
+        pdfPageSize: PdfPageSize = PdfPageSize.FIT
     ): Long = withContext(Dispatchers.Default) {
         val countingStream = CountingOutputStream()
-        CustomImageEncoders.encode(bitmap, format, quality, flattenColorArgb, countingStream)
+        CustomImageEncoders.encode(bitmap, format, quality, flattenColorArgb, countingStream, pdfPageSize)
         countingStream.count
     }
 
@@ -43,6 +45,65 @@ object ExportManager {
         val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val baseName = config.fileNamePrefix.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "pixelia" }
         val fileName = "${baseName}_$timeStamp.${config.format.extension}"
+
+        // PDF documents must go into Downloads (MediaStore.Images rejects application/pdf)
+        if (config.format == OutputFormat.PDF) {
+            val counting = CountingOutputStream()
+            val uri: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val resolver = context.contentResolver
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                    put(MediaStore.Downloads.MIME_TYPE, config.format.mimeType)
+                    put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/MiniPixelia")
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val inserted = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("No se pudo crear el archivo PDF en Descargas")
+                try {
+                    resolver.openOutputStream(inserted)?.use { out ->
+                        val tee = TeeOutputStream(out, counting)
+                        CustomImageEncoders.encode(
+                            bitmap = bitmap,
+                            format = config.format,
+                            quality = config.quality,
+                            flattenColorArgb = config.flattenColorArgb.toInt(),
+                            outputStream = tee,
+                            pdfPageSize = config.pdfPageSize
+                        )
+                    } ?: throw IllegalStateException("No se pudo escribir el archivo PDF")
+                    values.clear()
+                    values.put(MediaStore.Downloads.IS_PENDING, 0)
+                    resolver.update(inserted, values, null, null)
+                } catch (t: Throwable) {
+                    try { resolver.delete(inserted, null, null) } catch (_: Throwable) {}
+                    throw t
+                }
+                inserted
+            } else {
+                val exportsDir = File(context.filesDir, "exports").apply { mkdirs() }
+                val file = File(exportsDir, fileName)
+                FileOutputStream(file).use { out ->
+                    val tee = TeeOutputStream(out, counting)
+                    CustomImageEncoders.encode(
+                        bitmap = bitmap,
+                        format = config.format,
+                        quality = config.quality,
+                        flattenColorArgb = config.flattenColorArgb.toInt(),
+                        outputStream = tee,
+                        pdfPageSize = config.pdfPageSize
+                    )
+                }
+                FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            }
+            return@withContext ExportedItem(
+                uri = uri,
+                displayName = fileName,
+                formatLabel = config.format.displayName,
+                width = bitmap.width,
+                height = bitmap.height,
+                fileSizeBytes = counting.count
+            )
+        }
 
         val resolver = context.contentResolver
         val values = ContentValues().apply {
@@ -69,7 +130,8 @@ object ExportManager {
                     format = config.format,
                     quality = config.quality,
                     flattenColorArgb = config.flattenColorArgb.toInt(),
-                    outputStream = tee
+                    outputStream = tee,
+                    pdfPageSize = config.pdfPageSize
                 )
             }
             bytesWritten = counting.count
@@ -109,7 +171,8 @@ object ExportManager {
                 format = config.format,
                 quality = config.quality,
                 flattenColorArgb = config.flattenColorArgb.toInt(),
-                outputStream = tee
+                outputStream = tee,
+                pdfPageSize = config.pdfPageSize
             )
         } ?: throw IllegalStateException("No se pudo escribir en la ubicación seleccionada")
 
@@ -143,7 +206,8 @@ object ExportManager {
                 format = config.format,
                 quality = config.quality,
                 flattenColorArgb = config.flattenColorArgb.toInt(),
-                outputStream = out
+                outputStream = out,
+                pdfPageSize = config.pdfPageSize
             )
         }
 

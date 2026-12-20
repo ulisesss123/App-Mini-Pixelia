@@ -30,7 +30,14 @@ enum class OutputFormat(
     WEBP_LOSSLESS("WEBP HD", "webp", "image/webp", false, true, "WebP sin pérdida y alfa"),
     BMP("BMP", "bmp", "image/bmp", false, true, "Mapa de bits sin compresión"),
     TIFF("TIFF", "tiff", "image/tiff", false, true, "Estándar de impresión y archivo"),
-    ICO("ICO", "ico", "image/x-icon", false, true, "Icono compatible Windows (≤256px)")
+    ICO("ICO", "ico", "image/x-icon", false, true, "Icono compatible Windows (≤256px)"),
+    PDF("PDF", "pdf", "application/pdf", true, false, "Documento PDF listo para imprimir o compartir")
+}
+
+enum class PdfPageSize(val label: String) {
+    FIT("Ajustar"),
+    A4("A4"),
+    LETTER("Carta")
 }
 
 enum class ResizePreset(val label: String, val maxDimension: Int?, val scaleFactor: Float?) {
@@ -45,8 +52,12 @@ enum class ResizePreset(val label: String, val maxDimension: Int?, val scaleFact
 
 enum class FilterPreset(val label: String) {
     ORIGINAL("Original"),
+    DOCUMENT("Documento"),
+    DOC_COLOR("Doc Color"),
+    CLEAR_HD("Nítido"),
     VIVID("Vívido"),
     CINEMA("Cine"),
+    SOFT("Suave"),
     MATTE("Mate"),
     NOIR("Noir"),
     SEPIA("Sepia"),
@@ -201,6 +212,7 @@ data class ExportConfig(
     val format: OutputFormat = OutputFormat.JPEG,
     val quality: Int = 88,
     val resizePreset: ResizePreset = ResizePreset.ORIGINAL,
+    val pdfPageSize: PdfPageSize = PdfPageSize.FIT,
     val flattenColorArgb: Long = 0xFFFFFFFFL,
     val fileNamePrefix: String = "pixelia"
 )

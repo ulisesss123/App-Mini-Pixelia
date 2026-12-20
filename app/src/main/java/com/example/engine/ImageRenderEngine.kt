@@ -123,6 +123,20 @@ object ImageRenderEngine {
     fun filterMatrix(preset: FilterPreset): ColorMatrix {
         return when (preset) {
             FilterPreset.ORIGINAL -> ColorMatrix()
+            FilterPreset.DOCUMENT -> ColorMatrix().apply {
+                // High-contrast scanner look: gray/shadowed paper becomes crisp white, ink stays dark
+                setSaturation(0f)
+                postConcat(contrastScaleMatrix(2.15f, 32f))
+            }
+            FilterPreset.DOC_COLOR -> ColorMatrix().apply {
+                // Color document / whiteboard scan: brightens paper while keeping stamps & signatures vivid
+                setSaturation(1.28f)
+                postConcat(contrastScaleMatrix(1.48f, 28f))
+            }
+            FilterPreset.CLEAR_HD -> ColorMatrix().apply {
+                setSaturation(1.16f)
+                postConcat(contrastScaleMatrix(1.18f, 2f))
+            }
             FilterPreset.VIVID -> ColorMatrix().apply {
                 setSaturation(1.42f)
                 postConcat(contrastScaleMatrix(1.12f, 4f))
@@ -133,6 +147,16 @@ object ImageRenderEngine {
                 0.02f, 0.06f, 1.18f, 0f, 10f,
                 0f, 0f, 0f, 1f, 0f
             ))
+            FilterPreset.SOFT -> ColorMatrix().apply {
+                setSaturation(0.94f)
+                postConcat(contrastScaleMatrix(0.90f, 12f))
+                postConcat(ColorMatrix(floatArrayOf(
+                    1.03f, 0f, 0f, 0f, 6f,
+                    0f, 1.01f, 0f, 0f, 2f,
+                    0f, 0f, 0.96f, 0f, -4f,
+                    0f, 0f, 0f, 1f, 0f
+                )))
+            }
             FilterPreset.MATTE -> ColorMatrix(floatArrayOf(
                 0.88f, 0f, 0f, 0f, 22f,
                 0f, 0.88f, 0f, 0f, 20f,

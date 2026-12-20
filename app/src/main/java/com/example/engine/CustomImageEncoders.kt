@@ -5,10 +5,12 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.os.Build
 import com.example.model.OutputFormat
+import com.example.model.PdfPageSize
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -24,7 +26,8 @@ object CustomImageEncoders {
         format: OutputFormat,
         quality: Int,
         flattenColorArgb: Int,
-        outputStream: OutputStream
+        outputStream: OutputStream,
+        pdfPageSize: PdfPageSize = PdfPageSize.FIT
     ) {
         val prepared = if (!format.supportsTransparency && bitmap.hasAlpha()) {
             flattenAlpha(bitmap, flattenColorArgb)
@@ -61,6 +64,7 @@ object CustomImageEncoders {
                 OutputFormat.BMP -> encodeBmp(prepared, outputStream)
                 OutputFormat.TIFF -> encodeTiff(prepared, outputStream)
                 OutputFormat.ICO -> encodeIco(prepared, outputStream)
+                OutputFormat.PDF -> encodePdf(prepared, quality, pdfPageSize, outputStream)
             }
         } finally {
             if (prepared !== bitmap && !prepared.isRecycled) {
@@ -259,6 +263,118 @@ object CustomImageEncoders {
             iconBmp.recycle()
         }
     }
+
+    /**
+     * Pure-Kotlin PDF 1.4 single-page encoder embedding the JPEG stream directly (/DCTDecode)
+     * so file compression matches the Calidad slider exactly with zero double-encoding.
+     */
+    private fun encodePdf(
+        bitmap: Bitmap,
+        quality: Int,
+        pageSize: PdfPageSize,
+        out: OutputStream
+    ) {
+        val imgW = bitmap.width
+        val imgH = bitmap.height
+        val jpegBytes = ByteArrayOutputStream().use { bos ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(10, 100), bos)
+            bos.toByteArray()
+        }
+
+        val isLandscape = imgW > imgH
+        val (pageW, pageH, drawW, drawH, offsetX, offsetY) = when (pageSize) {
+            PdfPageSize.FIT -> {
+                // Keep exact image ratio capped to a friendly viewer dimension (~842pt max side)
+                val maxPt = 842f
+                val scale = min(1f, maxPt / max(imgW, imgH).coerceAtLeast(1))
+                val pw = max(72f, imgW * scale)
+                val ph = max(72f, imgH * scale)
+                PdfPlacement(pw, ph, pw, ph, 0f, 0f)
+            }
+            PdfPageSize.A4, PdfPageSize.LETTER -> {
+                val baseShort = if (pageSize == PdfPageSize.A4) 595.28f else 612f
+                val baseLong = if (pageSize == PdfPageSize.A4) 841.89f else 792f
+                val pw = if (isLandscape) baseLong else baseShort
+                val ph = if (isLandscape) baseShort else baseLong
+                val margin = 28f
+                val availW = pw - margin * 2f
+                val availH = ph - margin * 2f
+                val scale = min(availW / imgW.coerceAtLeast(1), availH / imgH.coerceAtLeast(1))
+                val dw = imgW * scale
+                val dh = imgH * scale
+                PdfPlacement(pw, ph, dw, dh, (pw - dw) * 0.5f, (ph - dh) * 0.5f)
+            }
+        }
+
+        fun fmt(v: Float): String = String.format(Locale.US, "%.2f", v)
+
+        val contentStream = "q\n${fmt(drawW)} 0 0 ${fmt(drawH)} ${fmt(offsetX)} ${fmt(offsetY)} cm\n/Im0 Do\nQ\n"
+            .toByteArray(Charsets.US_ASCII)
+
+        // Write PDF sequentially while recording exact byte offsets for xref table
+        val buffer = ByteArrayOutputStream(jpegBytes.size + 1024)
+        fun writeAscii(s: String) {
+            buffer.write(s.toByteArray(Charsets.US_ASCII))
+        }
+
+        writeAscii("%PDF-1.4\n%")
+        buffer.write(byteArrayOf(0xE2.toByte(), 0xE3.toByte(), 0xCF.toByte(), 0xD3.toByte(), '\n'.code.toByte()))
+        val offsets = LongArray(6)
+
+        // 1: Catalog
+        offsets[1] = buffer.size().toLong()
+        writeAscii("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+
+        // 2: Pages
+        offsets[2] = buffer.size().toLong()
+        writeAscii("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n")
+
+        // 3: Page
+        offsets[3] = buffer.size().toLong()
+        writeAscii(
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R " +
+                "/MediaBox [0 0 ${fmt(pageW)} ${fmt(pageH)}] " +
+                "/Resources << /XObject << /Im0 4 0 R >> >> " +
+                "/Contents 5 0 R >>\nendobj\n"
+        )
+
+        // 4: Image XObject (DCTDecode / JPEG)
+        offsets[4] = buffer.size().toLong()
+        writeAscii(
+            "4 0 obj\n<< /Type /XObject /Subtype /Image " +
+                "/Width $imgW /Height $imgH " +
+                "/ColorSpace /DeviceRGB /BitsPerComponent 8 " +
+                "/Filter /DCTDecode /Length ${jpegBytes.size} >>\nstream\n"
+        )
+        buffer.write(jpegBytes)
+        writeAscii("\nendstream\nendobj\n")
+
+        // 5: Content stream
+        offsets[5] = buffer.size().toLong()
+        writeAscii("5 0 obj\n<< /Length ${contentStream.size} >>\nstream\n")
+        buffer.write(contentStream)
+        writeAscii("endstream\nendobj\n")
+
+        // Cross-reference table
+        val xrefOffset = buffer.size().toLong()
+        writeAscii("xref\n0 6\n")
+        writeAscii("0000000000 65535 f \n")
+        for (i in 1..5) {
+            writeAscii(String.format(Locale.US, "%010d 00000 n \n", offsets[i]))
+        }
+        writeAscii("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n$xrefOffset\n%%EOF\n")
+
+        out.write(buffer.toByteArray())
+    }
+
+    private data class PdfPlacement(
+        val pageW: Float,
+        val pageH: Float,
+        val drawW: Float,
+        val drawH: Float,
+        val offsetX: Float,
+        val offsetY: Float
+    )
 
     fun calculateTargetSize(
         origWidth: Int,

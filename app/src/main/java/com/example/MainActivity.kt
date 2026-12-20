@@ -140,6 +140,13 @@ fun PixeliaApp(viewModel: EditorViewModel) {
         if (uri != null) viewModel.exportSvgToUri(uri)
     }
 
+    // SAF Create PDF Document ("Guardar PDF como…")
+    val createPdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) viewModel.exportToUri(uri)
+    }
+
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
@@ -150,13 +157,16 @@ fun PixeliaApp(viewModel: EditorViewModel) {
                     )
                 }
                 is UiEvent.LaunchShare -> {
-                    context.startActivity(Intent.createChooser(event.intent, "Compartir imagen"))
+                    context.startActivity(Intent.createChooser(event.intent, "Compartir archivo"))
                 }
                 is UiEvent.LaunchSaveAs -> {
                     createDocumentLauncher.launch(event.suggestedName)
                 }
                 is UiEvent.LaunchSaveSvgAs -> {
                     createSvgLauncher.launch(event.suggestedName)
+                }
+                is UiEvent.LaunchSavePdfAs -> {
+                    createPdfLauncher.launch(event.suggestedName)
                 }
             }
         }

@@ -33,6 +33,7 @@ import com.example.model.ImageMetadata
 import com.example.model.NormPoint
 import com.example.model.NormalizedCropRect
 import com.example.model.OutputFormat
+import com.example.model.PdfPageSize
 import com.example.model.ResizePreset
 import com.example.model.SocialRatioPreset
 import com.example.model.TextAlignOption
@@ -63,6 +64,7 @@ sealed interface UiEvent {
     data class LaunchShare(val intent: Intent) : UiEvent
     data class LaunchSaveAs(val suggestedName: String, val mimeType: String) : UiEvent
     data class LaunchSaveSvgAs(val suggestedName: String) : UiEvent
+    data class LaunchSavePdfAs(val suggestedName: String) : UiEvent
 }
 
 data class EditorUiState(
@@ -911,6 +913,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         scheduleSizeEstimate()
     }
 
+    fun updateExportPdfPageSize(pageSize: PdfPageSize) {
+        _uiState.update { it.copy(exportConfig = it.exportConfig.copy(pdfPageSize = pageSize)) }
+        scheduleSizeEstimate()
+    }
+
     fun updateExportFlattenColor(colorArgb: Long) {
         _uiState.update { it.copy(exportConfig = it.exportConfig.copy(flattenColorArgb = colorArgb)) }
         scheduleSizeEstimate()
@@ -971,7 +978,8 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                     bitmap = rendered,
                     format = s.exportConfig.format,
                     quality = s.exportConfig.quality,
-                    flattenColorArgb = s.exportConfig.flattenColorArgb.toInt()
+                    flattenColorArgb = s.exportConfig.flattenColorArgb.toInt(),
+                    pdfPageSize = s.exportConfig.pdfPageSize
                 )
                 if (!rendered.isRecycled) rendered.recycle()
                 _uiState.update {
@@ -1019,11 +1027,12 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                         recentExports = (listOf(exported) + it.recentExports).take(12)
                     )
                 }
-                _events.emit(
-                    UiEvent.ShowMessage(
-                        "Guardado (${exported.formatLabel} · ${ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)})"
-                    )
-                )
+                val msg = if (s.exportConfig.format == OutputFormat.PDF) {
+                    "PDF guardado en Descargas/MiniPixelia (${ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)})"
+                } else {
+                    "Guardado (${exported.formatLabel} · ${ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)})"
+                }
+                _events.emit(UiEvent.ShowMessage(msg))
             } catch (t: Throwable) {
                 _uiState.update { it.copy(isExporting = false) }
                 _events.emit(UiEvent.ShowMessage("No se pudo guardar: ${t.localizedMessage ?: "error"}", isError = true))
@@ -1038,7 +1047,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             s.exportConfig.format
         )
         viewModelScope.launch {
-            _events.emit(UiEvent.LaunchSaveAs(suggested, s.exportConfig.format.mimeType))
+            if (s.exportConfig.format == OutputFormat.PDF) {
+                _events.emit(UiEvent.LaunchSavePdfAs(suggested))
+            } else {
+                _events.emit(UiEvent.LaunchSaveAs(suggested, s.exportConfig.format.mimeType))
+            }
         }
     }
 
@@ -1274,6 +1287,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 "TIFF" -> "image/tiff"
                 "ICO" -> "image/x-icon"
                 "SVG" -> "image/svg+xml"
+                "PDF" -> "application/pdf"
                 else -> "image/jpeg"
             }
             val intent = ExportManager.shareExistingUri(getApplication(), item.uri, mime)

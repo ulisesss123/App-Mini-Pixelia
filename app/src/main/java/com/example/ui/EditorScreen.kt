@@ -590,6 +590,7 @@ private fun ActiveToolPanelContent(
                 onFormatChange = viewModel::updateExportFormat,
                 onQualityChange = viewModel::updateExportQuality,
                 onResizeChange = viewModel::updateExportResizePreset,
+                onPdfPageSizeChange = viewModel::updateExportPdfPageSize,
                 onFlattenColorChange = viewModel::updateExportFlattenColor,
                 onFixExtension = viewModel::fixExtensionMismatch,
                 onSaveGallery = viewModel::exportToGallery,
