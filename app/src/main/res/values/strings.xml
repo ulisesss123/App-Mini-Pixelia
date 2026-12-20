@@ -1,0 +1,65 @@
+<resources>
+    <string name="app_name">Mini Pixelia</string>
+    <string name="hero_subtitle">Estudio creativo y conversor multiformato</string>
+    <string name="hero_title">Edita, transforma y exporta sin límites</string>
+    <string name="action_open_photo">Abrir imagen</string>
+    <string name="action_browse_files">Archivos</string>
+    <string name="action_try_sample">Probar con foto de estudio</string>
+    <string name="section_quick_tools">Herramientas rápidas</string>
+    <string name="section_recent_exports">Exportaciones recientes</string>
+    <string name="section_supported_formats">Formatos compatibles</string>
+    <string name="empty_recent_title">Tu galería de estudio está lista</string>
+    <string name="empty_recent_desc">Las imágenes que edites, conviertas o comprimidas aparecerán aquí para compartirlas al instante.</string>
+
+    <string name="tool_crop">Recortar</string>
+    <string name="tool_filters">Filtros</string>
+    <string name="tool_adjust">Ajustes</string>
+    <string name="tool_cutout">Fondo</string>
+    <string name="tool_text">Texto</string>
+    <string name="tool_draw">Dibujar</string>
+    <string name="tool_export">Exportar</string>
+
+    <string name="action_undo">Deshacer</string>
+    <string name="action_redo">Rehacer</string>
+    <string name="action_compare">Comparar con original</string>
+    <string name="action_back">Volver</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_save_as">Guardar como…</string>
+    <string name="action_share">Compartir</string>
+    <string name="action_apply">Aplicar</string>
+    <string name="action_reset">Restablecer</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_duplicate">Duplicar</string>
+    <string name="action_add_text">Añadir texto</string>
+    <string name="action_edit_text">Editar texto</string>
+    <string name="action_clear_draw">Limpiar</string>
+
+    <string name="export_title">Exportar y convertir</string>
+    <string name="export_format">Formato de salida</string>
+    <string name="export_quality">Calidad y compresión</string>
+    <string name="export_resolution">Resolución</string>
+    <string name="export_bg_flatten">Fondo para transparencia</string>
+    <string name="export_size_original">Original</string>
+    <string name="export_size_estimated">Estimado</string>
+    <string name="export_saved_gallery">Guardado en Imágenes/Pixelia</string>
+    <string name="export_saved_file">Archivo guardado correctamente</string>
+    <string name="export_error">No se pudo exportar la imagen</string>
+    <string name="load_error">No se pudo abrir esta imagen o formato</string>
+
+    <string name="cutout_auto_subject">Auto IA</string>
+    <string name="cutout_smart_bg">Quitar fondo</string>
+    <string name="cutout_magic_wand">Varita</string>
+    <string name="cutout_erase">Borrar</string>
+    <string name="cutout_restore">Restaurar</string>
+    <string name="cutout_tolerance">Tolerancia</string>
+    <string name="cutout_feather">Suavizado</string>
+    <string name="cutout_brush_size">Grosor</string>
+    <string name="cutout_tip_wand">Toca un color en la imagen para eliminarlo</string>
+    <string name="cutout_tip_brush">Desliza sobre la imagen para perfeccionar bordes</string>
+    <string name="cutout_bg_preview">Vista de fondo</string>
+    <string name="cutout_reset_mask">Restaurar todo</string>
+
+    <string name="cd_app_logo">Logotipo de Mini Pixelia</string>
+    <string name="cd_editor_image">Lienzo de edición de imagen</string>
+</resources>

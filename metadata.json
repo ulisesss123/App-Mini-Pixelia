@@ -1,0 +1,6 @@
+{
+  "name": "Mini Pixelia",
+  "description": "Editor de imágenes con conversión multiformato, eliminación de fondo, recortes, filtros, ajustes de color, compresión, texto, dibujo y exportación rápida.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
