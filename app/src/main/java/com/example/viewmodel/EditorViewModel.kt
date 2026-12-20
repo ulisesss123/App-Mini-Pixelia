@@ -27,7 +27,6 @@ import com.example.model.DrawStroke
 import com.example.model.EditorStateSnapshot
 import com.example.model.EditorTool
 import com.example.model.ExportConfig
-import com.example.model.ExportedItem
 import com.example.model.FilterPreset
 import com.example.model.ImageMetadata
 import com.example.model.NormPoint
@@ -110,7 +109,6 @@ data class EditorUiState(
     val estimatedOutputBytes: Long? = null,
     val estimatedOutputWidth: Int = 0,
     val estimatedOutputHeight: Int = 0,
-    val recentExports: List<ExportedItem> = emptyList(),
 
     // Vectorization (SVG) controls
     val vectorConfig: VectorConfig = VectorConfig(),
@@ -305,7 +303,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             "TIFF" -> OutputFormat.TIFF
             "ICO" -> OutputFormat.ICO
             "GIF" -> if (meta.hasAlpha) OutputFormat.PNG else OutputFormat.WEBP_LOSSY
-            "HEIC", "AVIF" -> OutputFormat.JPEG
+            "HEIC", "AVIF", "DNG" -> OutputFormat.JPEG
             else -> OutputFormat.JPEG
         }
     }
@@ -1023,8 +1021,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update {
                     it.copy(
                         isExporting = false,
-                        hasUnsavedChanges = false,
-                        recentExports = (listOf(exported) + it.recentExports).take(12)
+                        hasUnsavedChanges = false
                     )
                 }
                 val msg = if (s.exportConfig.format == OutputFormat.PDF) {
@@ -1083,8 +1080,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update {
                     it.copy(
                         isExporting = false,
-                        hasUnsavedChanges = false,
-                        recentExports = (listOf(exported) + it.recentExports).take(12)
+                        hasUnsavedChanges = false
                     )
                 }
                 _events.emit(
@@ -1212,8 +1208,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update {
                     it.copy(
                         isExporting = false,
-                        hasUnsavedChanges = false,
-                        recentExports = (listOf(exported) + it.recentExports).take(12)
+                        hasUnsavedChanges = false
                     )
                 }
                 _events.emit(
@@ -1250,8 +1245,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update {
                     it.copy(
                         isExporting = false,
-                        hasUnsavedChanges = false,
-                        recentExports = (listOf(exported) + it.recentExports).take(12)
+                        hasUnsavedChanges = false
                     )
                 }
                 _events.emit(UiEvent.ShowMessage("SVG exportado (${ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)})"))
@@ -1275,23 +1269,6 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update { it.copy(isExporting = false) }
                 _events.emit(UiEvent.ShowMessage("No se pudo compartir el SVG", isError = true))
             }
-        }
-    }
-
-    fun shareExportedItem(item: ExportedItem) {
-        viewModelScope.launch {
-            val mime = when (item.formatLabel) {
-                "PNG" -> "image/png"
-                "WEBP", "WEBP HD" -> "image/webp"
-                "BMP" -> "image/bmp"
-                "TIFF" -> "image/tiff"
-                "ICO" -> "image/x-icon"
-                "SVG" -> "image/svg+xml"
-                "PDF" -> "application/pdf"
-                else -> "image/jpeg"
-            }
-            val intent = ExportManager.shareExistingUri(getApplication(), item.uri, mime)
-            _events.emit(UiEvent.LaunchShare(intent))
         }
     }
 }

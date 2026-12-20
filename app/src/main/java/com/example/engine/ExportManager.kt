@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
@@ -15,7 +14,6 @@ import com.example.model.OutputFormat
 import com.example.model.PdfPageSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
@@ -49,40 +47,17 @@ object ExportManager {
         // PDF documents must go into Downloads (MediaStore.Images rejects application/pdf)
         if (config.format == OutputFormat.PDF) {
             val counting = CountingOutputStream()
-            val uri: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val resolver = context.contentResolver
-                val values = ContentValues().apply {
-                    put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                    put(MediaStore.Downloads.MIME_TYPE, config.format.mimeType)
-                    put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/MiniPixelia")
-                    put(MediaStore.Downloads.IS_PENDING, 1)
-                }
-                val inserted = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: throw IllegalStateException("No se pudo crear el archivo PDF en Descargas")
-                try {
-                    resolver.openOutputStream(inserted)?.use { out ->
-                        val tee = TeeOutputStream(out, counting)
-                        CustomImageEncoders.encode(
-                            bitmap = bitmap,
-                            format = config.format,
-                            quality = config.quality,
-                            flattenColorArgb = config.flattenColorArgb.toInt(),
-                            outputStream = tee,
-                            pdfPageSize = config.pdfPageSize
-                        )
-                    } ?: throw IllegalStateException("No se pudo escribir el archivo PDF")
-                    values.clear()
-                    values.put(MediaStore.Downloads.IS_PENDING, 0)
-                    resolver.update(inserted, values, null, null)
-                } catch (t: Throwable) {
-                    try { resolver.delete(inserted, null, null) } catch (_: Throwable) {}
-                    throw t
-                }
-                inserted
-            } else {
-                val exportsDir = File(context.filesDir, "exports").apply { mkdirs() }
-                val file = File(exportsDir, fileName)
-                FileOutputStream(file).use { out ->
+            val resolver = context.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(MediaStore.Downloads.MIME_TYPE, config.format.mimeType)
+                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/MiniPixelia")
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IllegalStateException("No se pudo crear el archivo PDF en Descargas")
+            try {
+                resolver.openOutputStream(uri)?.use { out ->
                     val tee = TeeOutputStream(out, counting)
                     CustomImageEncoders.encode(
                         bitmap = bitmap,
@@ -92,8 +67,13 @@ object ExportManager {
                         outputStream = tee,
                         pdfPageSize = config.pdfPageSize
                     )
-                }
-                FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                } ?: throw IllegalStateException("No se pudo escribir el archivo PDF")
+                values.clear()
+                values.put(MediaStore.Downloads.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            } catch (t: Throwable) {
+                try { resolver.delete(uri, null, null) } catch (_: Throwable) {}
+                throw t
             }
             return@withContext ExportedItem(
                 uri = uri,
@@ -109,10 +89,8 @@ object ExportManager {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
             put(MediaStore.Images.Media.MIME_TYPE, config.format.mimeType)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Pixelia")
-                put(MediaStore.Images.Media.IS_PENDING, 1)
-            }
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Pixelia")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
         }
 
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
@@ -136,11 +114,9 @@ object ExportManager {
             }
             bytesWritten = counting.count
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                values.clear()
-                values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-            }
+            values.clear()
+            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
         } catch (t: Throwable) {
             try { resolver.delete(uri, null, null) } catch (_: Throwable) {}
             throw t
@@ -223,14 +199,6 @@ object ExportManager {
         }
     }
 
-    fun shareExistingUri(context: Context, uri: Uri, mimeType: String = "image/*"): Intent {
-        return Intent(Intent.ACTION_SEND).apply {
-            type = mimeType
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    }
-
     suspend fun saveSvgToDownloads(
         context: Context,
         svgContent: String,
@@ -243,32 +211,24 @@ object ExportManager {
         val fileName = "${baseName}_vector_$timeStamp.svg"
         val bytes = svgContent.toByteArray(Charsets.UTF_8)
 
-        val uri: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val resolver = context.contentResolver
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                put(MediaStore.Downloads.MIME_TYPE, "image/svg+xml")
-                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/MiniPixelia")
-                put(MediaStore.Downloads.IS_PENDING, 1)
-            }
-            val inserted = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw IllegalStateException("No se pudo crear el archivo SVG en Descargas")
-            try {
-                resolver.openOutputStream(inserted)?.use { it.write(bytes) }
-                    ?: throw IllegalStateException("No se pudo escribir el SVG")
-                values.clear()
-                values.put(MediaStore.Downloads.IS_PENDING, 0)
-                resolver.update(inserted, values, null, null)
-            } catch (t: Throwable) {
-                try { resolver.delete(inserted, null, null) } catch (_: Throwable) {}
-                throw t
-            }
-            inserted
-        } else {
-            val exportsDir = File(context.filesDir, "exports").apply { mkdirs() }
-            val file = File(exportsDir, fileName)
-            FileOutputStream(file).use { it.write(bytes) }
-            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+            put(MediaStore.Downloads.MIME_TYPE, "image/svg+xml")
+            put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/MiniPixelia")
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw IllegalStateException("No se pudo crear el archivo SVG en Descargas")
+        try {
+            resolver.openOutputStream(uri)?.use { it.write(bytes) }
+                ?: throw IllegalStateException("No se pudo escribir el SVG")
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        } catch (t: Throwable) {
+            try { resolver.delete(uri, null, null) } catch (_: Throwable) {}
+            throw t
         }
 
         ExportedItem(

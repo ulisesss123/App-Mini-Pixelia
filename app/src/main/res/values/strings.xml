@@ -6,10 +6,6 @@
     <string name="action_browse_files">Archivos</string>
     <string name="action_try_sample">Probar con foto de estudio</string>
     <string name="section_quick_tools">Herramientas rápidas</string>
-    <string name="section_recent_exports">Exportaciones recientes</string>
-    <string name="section_supported_formats">Formatos compatibles</string>
-    <string name="empty_recent_title">Tu galería de estudio está lista</string>
-    <string name="empty_recent_desc">Las imágenes que edites, conviertas o comprimidas aparecerán aquí para compartirlas al instante.</string>
 
     <string name="tool_crop">Recortar</string>
     <string name="tool_filters">Filtros</string>

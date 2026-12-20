@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,22 +36,18 @@ import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,9 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.engine.ImageDecoderUtil
 import com.example.model.EditorTool
-import com.example.model.ExportedItem
 import com.example.ui.theme.ElevatedCard
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.ObsidianBg
@@ -91,11 +83,9 @@ import com.example.ui.theme.TextSecondary
 
 @Composable
 fun HomeScreen(
-    recentExports: List<ExportedItem>,
     onPickPhoto: (EditorTool?) -> Unit,
     onBrowseFiles: (EditorTool?) -> Unit,
-    onOpenSample: (EditorTool) -> Unit,
-    onShareRecent: (ExportedItem) -> Unit
+    onOpenSample: (EditorTool) -> Unit
 ) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
@@ -270,34 +260,6 @@ fun HomeScreen(
                 }
             }
 
-            // Supported Formats Ribbon
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.section_supported_formats),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TextSecondary
-                )
-                val formats = listOf("JPG", "PNG", "WEBP", "HEIC", "AVIF", "GIF", "BMP", "TIFF", "ICO")
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(formats) { fmt ->
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = ElevatedCard,
-                            border = BorderStroke(1.dp, HairlineBorder)
-                        ) {
-                            Text(
-                                text = fmt,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (fmt in setOf("WEBP", "PNG", "AVIF")) StudioTeal else TextPrimary,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
             // Quick Tools Bento Grid
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -429,109 +391,6 @@ fun HomeScreen(
                                 tint = StudioCyan,
                                 modifier = Modifier.size(18.dp)
                             )
-                        }
-                    }
-                }
-            }
-
-            // Recent Session Exports
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = stringResource(R.string.section_recent_exports),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary
-                )
-                if (recentExports.isEmpty()) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        color = ElevatedCard.copy(alpha = 0.65f),
-                        border = BorderStroke(1.dp, HairlineBorder)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(18.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = StudioTeal.copy(alpha = 0.12f),
-                                modifier = Modifier.size(44.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Image,
-                                        contentDescription = null,
-                                        tint = StudioTeal,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.empty_recent_title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = TextPrimary
-                                )
-                                Text(
-                                    text = stringResource(R.string.empty_recent_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextSecondary
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        recentExports.forEach { item ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
-                                color = ElevatedCard,
-                                border = BorderStroke(1.dp, HairlineBorder)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = StudioCyan.copy(alpha = 0.16f)
-                                    ) {
-                                        Text(
-                                            text = item.formatLabel,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = StudioCyan,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                                        )
-                                    }
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = item.displayName,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = TextPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = "${item.width}×${item.height} px · ${ImageDecoderUtil.formatByteSize(item.fileSizeBytes)}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = TextSecondary
-                                        )
-                                    }
-                                    IconButton(onClick = { onShareRecent(item) }) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Share,
-                                            contentDescription = stringResource(R.string.action_share),
-                                            tint = StudioCyan,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                            }
                         }
                     }
                 }

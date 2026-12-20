@@ -194,7 +194,6 @@ fun PixeliaApp(viewModel: EditorViewModel) {
             ) { screen ->
                 when (screen) {
                     AppScreen.HOME -> HomeScreen(
-                        recentExports = state.recentExports,
                         onPickPhoto = { targetTool ->
                             viewModel.setPendingTool(targetTool)
                             photoPickerLauncher.launch(
@@ -207,9 +206,6 @@ fun PixeliaApp(viewModel: EditorViewModel) {
                         },
                         onOpenSample = { tool ->
                             viewModel.openStudioSample(tool)
-                        },
-                        onShareRecent = { item ->
-                            viewModel.shareExportedItem(item)
                         }
                     )
 

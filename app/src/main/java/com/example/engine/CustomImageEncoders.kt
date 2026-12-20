@@ -3,7 +3,6 @@ package com.example.engine
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.os.Build
 import com.example.model.OutputFormat
 import com.example.model.PdfPageSize
 import java.io.ByteArrayOutputStream
@@ -44,22 +43,10 @@ object CustomImageEncoders {
                     prepared.compress(Bitmap.CompressFormat.PNG, 100, outputStream)
                 }
                 OutputFormat.WEBP_LOSSY -> {
-                    val webpFormat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        Bitmap.CompressFormat.WEBP_LOSSY
-                    } else {
-                        @Suppress("DEPRECATION")
-                        Bitmap.CompressFormat.WEBP
-                    }
-                    prepared.compress(webpFormat, quality.coerceIn(10, 100), outputStream)
+                    prepared.compress(Bitmap.CompressFormat.WEBP_LOSSY, quality.coerceIn(10, 100), outputStream)
                 }
                 OutputFormat.WEBP_LOSSLESS -> {
-                    val webpFormat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        Bitmap.CompressFormat.WEBP_LOSSLESS
-                    } else {
-                        @Suppress("DEPRECATION")
-                        Bitmap.CompressFormat.WEBP
-                    }
-                    prepared.compress(webpFormat, 100, outputStream)
+                    prepared.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100, outputStream)
                 }
                 OutputFormat.BMP -> encodeBmp(prepared, outputStream)
                 OutputFormat.TIFF -> encodeTiff(prepared, outputStream)

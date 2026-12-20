@@ -7,7 +7,6 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.net.Uri
-import android.os.Build
 import android.provider.OpenableColumns
 import com.example.model.ExtensionMismatch
 import com.example.model.ImageMetadata
@@ -42,12 +41,9 @@ object ImageDecoderUtil {
         val effectiveMimeType = detected?.mimeType ?: systemMimeType
         val effectiveFormatLabel = detected?.formatLabel ?: formatLabelFromMimeOrName(systemMimeType, displayName)
 
-        val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            decodeWithImageDecoder(resolver, uri)
-                ?: decodeWithBitmapFactory(resolver, uri)
-        } else {
-            decodeWithBitmapFactory(resolver, uri)
-        } ?: throw IllegalArgumentException("Formato de imagen no compatible")
+        val bitmap = decodeWithImageDecoder(resolver, uri)
+            ?: decodeWithBitmapFactory(resolver, uri)
+            ?: throw IllegalArgumentException("Formato de imagen no compatible")
 
         val mutableArgb = ensureSoftwareArgb8888(bitmap)
         if (mutableArgb !== bitmap && !bitmap.isRecycled) {
@@ -103,20 +99,18 @@ object ImageDecoderUtil {
 
     private fun decodeWithImageDecoder(resolver: ContentResolver, uri: Uri): Bitmap? {
         return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val source = ImageDecoder.createSource(resolver, uri)
-                ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                    decoder.isMutableRequired = true
-                    val maxDim = max(info.size.width, info.size.height)
-                    if (maxDim > MAX_WORKING_DIMENSION) {
-                        val scale = MAX_WORKING_DIMENSION.toFloat() / maxDim
-                        val tw = max(1, (info.size.width * scale).roundToInt())
-                        val th = max(1, (info.size.height * scale).roundToInt())
-                        decoder.setTargetSize(tw, th)
-                    }
+            val source = ImageDecoder.createSource(resolver, uri)
+            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.isMutableRequired = true
+                val maxDim = max(info.size.width, info.size.height)
+                if (maxDim > MAX_WORKING_DIMENSION) {
+                    val scale = MAX_WORKING_DIMENSION.toFloat() / maxDim
+                    val tw = max(1, (info.size.width * scale).roundToInt())
+                    val th = max(1, (info.size.height * scale).roundToInt())
+                    decoder.setTargetSize(tw, th)
                 }
-            } else null
+            }
         } catch (_: Throwable) {
             null
         }
@@ -238,6 +232,7 @@ object ImageDecoderUtil {
             mime.contains("heic") || mime.contains("heif") -> "HEIC"
             mime.contains("avif") -> "AVIF"
             mime.contains("tiff") -> "TIFF"
+            mime.contains("dng") -> "DNG"
             mime.contains("icon") -> "ICO"
             else -> "IMG"
         }
@@ -288,10 +283,16 @@ object ImageDecoderUtil {
                 read >= 2 && u(0) == 0x42 && u(1) == 0x4D ->
                     DetectedFormat("BMP", "bmp", "image/bmp")
 
-                // TIFF: II*\0 (little-endian) or MM\0* (big-endian)
+                // TIFF / DNG (RAW): II*\0 (little-endian) or MM\0* (big-endian)
                 read >= 4 && ((u(0) == 0x49 && u(1) == 0x49 && u(2) == 0x2A && u(3) == 0x00) ||
-                    (u(0) == 0x4D && u(1) == 0x4D && u(2) == 0x00 && u(3) == 0x2A)) ->
-                    DetectedFormat("TIFF", "tiff", "image/tiff")
+                    (u(0) == 0x4D && u(1) == 0x4D && u(2) == 0x00 && u(3) == 0x2A)) -> {
+                    val littleEndian = u(0) == 0x49
+                    if (isDngTiff(resolver, uri, littleEndian)) {
+                        DetectedFormat("DNG", "dng", "image/x-adobe-dng")
+                    } else {
+                        DetectedFormat("TIFF", "tiff", "image/tiff")
+                    }
+                }
 
                 // ICO: 00 00 01 00
                 read >= 4 && u(0) == 0x00 && u(1) == 0x00 && u(2) == 0x01 && u(3) == 0x00 ->
@@ -335,6 +336,81 @@ object ImageDecoderUtil {
         }
     }
 
+    /**
+     * Checks IFD0 of a TIFF-based container for the required DNGVersion tag (0xC612 / 50706).
+     */
+    private fun isDngTiff(resolver: ContentResolver, uri: Uri, littleEndian: Boolean): Boolean {
+        return try {
+            openStream(resolver, uri)?.use { stream ->
+                val header = ByteArray(8)
+                if (!readExact(stream, header, 8)) return false
+
+                fun u16(buf: ByteArray, offset: Int): Int {
+                    val b0 = buf[offset].toInt() and 0xFF
+                    val b1 = buf[offset + 1].toInt() and 0xFF
+                    return if (littleEndian) b0 or (b1 shl 8) else (b0 shl 8) or b1
+                }
+
+                fun u32(buf: ByteArray, offset: Int): Long {
+                    val b0 = buf[offset].toLong() and 0xFFL
+                    val b1 = buf[offset + 1].toLong() and 0xFFL
+                    val b2 = buf[offset + 2].toLong() and 0xFFL
+                    val b3 = buf[offset + 3].toLong() and 0xFFL
+                    return if (littleEndian) {
+                        b0 or (b1 shl 8) or (b2 shl 16) or (b3 shl 24)
+                    } else {
+                        (b0 shl 24) or (b1 shl 16) or (b2 shl 8) or b3
+                    }
+                }
+
+                val ifdOffset = u32(header, 4)
+                if (ifdOffset < 8L || ifdOffset > 2L * 1024L * 1024L) return false
+                if (!skipExact(stream, ifdOffset - 8L)) return false
+
+                val countBuf = ByteArray(2)
+                if (!readExact(stream, countBuf, 2)) return false
+                val entryCount = u16(countBuf, 0).coerceAtMost(512)
+
+                val entry = ByteArray(12)
+                for (i in 0 until entryCount) {
+                    if (!readExact(stream, entry, 12)) break
+                    val tag = u16(entry, 0)
+                    if (tag == 0xC612) return true
+                }
+                false
+            } ?: false
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun readExact(stream: InputStream, buffer: ByteArray, count: Int): Boolean {
+        var total = 0
+        while (total < count) {
+            val n = stream.read(buffer, total, count - total)
+            if (n <= 0) return false
+            total += n
+        }
+        return true
+    }
+
+    private fun skipExact(stream: InputStream, bytesToSkip: Long): Boolean {
+        var remaining = bytesToSkip
+        val discard = ByteArray(1024)
+        while (remaining > 0L) {
+            val skipped = stream.skip(remaining)
+            if (skipped > 0L) {
+                remaining -= skipped
+            } else {
+                val toRead = remaining.coerceAtMost(discard.size.toLong()).toInt()
+                val n = stream.read(discard, 0, toRead)
+                if (n <= 0) return false
+                remaining -= n
+            }
+        }
+        return true
+    }
+
     private fun normalizeExtensionToFormat(ext: String): String? = when (ext) {
         "jpg", "jpeg", "jpe", "jfif" -> "JPG"
         "png" -> "PNG"
@@ -342,6 +418,7 @@ object ImageDecoderUtil {
         "gif" -> "GIF"
         "bmp", "dib" -> "BMP"
         "tif", "tiff" -> "TIFF"
+        "dng" -> "DNG"
         "heic", "heif" -> "HEIC"
         "avif" -> "AVIF"
         "ico" -> "ICO"
