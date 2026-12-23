@@ -162,7 +162,7 @@ enum class BrushType(val label: String) {
     ERASER("Borrador")
 }
 
-data class NormPoint(val x: Float, val y: Float)
+data class NormPoint(val x: Float, val y: Float, val pressure: Float = 1f)
 
 data class DrawStroke(
     val id: String = UUID.randomUUID().toString(),

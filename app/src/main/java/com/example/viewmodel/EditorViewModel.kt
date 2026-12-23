@@ -735,10 +735,10 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         pushSnapshot()
     }
 
-    fun applyCutoutBrushPoint(normX: Float, normY: Float, isErase: Boolean) {
+    fun applyCutoutBrushPoint(normX: Float, normY: Float, isErase: Boolean, pressureScale: Float = 1f) {
         val current = _uiState.value.workingBitmap ?: return
         val original = _uiState.value.originalBitmap ?: return
-        val radius = _uiState.value.cutoutBrushRadiusNorm
+        val radius = (_uiState.value.cutoutBrushRadiusNorm * pressureScale).coerceIn(0.006f, 0.16f)
         BackgroundRemovalEngine.applyBrushCutout(current, original, normX, normY, radius, isErase)
         // Trigger clean recomposition with a shallow copy token via timestamp/clone? Using workingBitmap copy in state avoids stale Canvas draw
         _uiState.update { s ->

@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -114,6 +115,7 @@ fun CropPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -234,55 +236,108 @@ fun FiltersPanel(
     state: EditorUiState,
     onSelectFilter: (FilterPreset) -> Unit
 ) {
-    LazyRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        contentPadding = PaddingValues(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        items(FilterPreset.entries) { preset ->
-            val selected = state.filter == preset
-            val thumb = state.filterThumbnails[preset]
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val useGrid = maxHeight > 260.dp && maxWidth >= 220.dp
+        if (useGrid) {
+            val rows = remember { FilterPreset.entries.chunked(3) }
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { onSelectFilter(preset) }
-                    .padding(2.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 64.dp, height = 72.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(ElevatedCard)
-                        .border(
-                            width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) StudioCyan else HairlineBorder,
-                            shape = RoundedCornerShape(12.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (thumb != null) {
-                        Image(
-                            bitmap = thumb.asImageBitmap(),
-                            contentDescription = preset.label,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Text(preset.label.take(1), color = TextSecondary)
+                rows.forEach { rowPresets ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        rowPresets.forEach { preset ->
+                            FilterThumbnailItem(
+                                preset = preset,
+                                selected = state.filter == preset,
+                                thumb = state.filterThumbnails[preset],
+                                modifier = Modifier.weight(1f),
+                                onClick = { onSelectFilter(preset) }
+                            )
+                        }
+                        repeat(3 - rowPresets.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
-                Text(
-                    text = preset.label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) StudioCyan else TextSecondary,
-                    maxLines = 1
-                )
+            }
+        } else {
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(FilterPreset.entries) { preset ->
+                    FilterThumbnailItem(
+                        preset = preset,
+                        selected = state.filter == preset,
+                        thumb = state.filterThumbnails[preset],
+                        thumbWidth = 64.dp,
+                        onClick = { onSelectFilter(preset) }
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun FilterThumbnailItem(
+    preset: FilterPreset,
+    selected: Boolean,
+    thumb: android.graphics.Bitmap?,
+    modifier: Modifier = Modifier,
+    thumbWidth: androidx.compose.ui.unit.Dp? = null,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(2.dp)
+    ) {
+        Box(
+            modifier = (if (thumbWidth != null) Modifier.size(width = thumbWidth, height = 72.dp)
+            else Modifier
+                .fillMaxWidth()
+                .height(74.dp))
+                .clip(RoundedCornerShape(12.dp))
+                .background(ElevatedCard)
+                .border(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) StudioCyan else HairlineBorder,
+                    shape = RoundedCornerShape(12.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (thumb != null) {
+                Image(
+                    bitmap = thumb.asImageBitmap(),
+                    contentDescription = preset.label,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Text(preset.label.take(1), color = TextSecondary)
+            }
+        }
+        Text(
+            text = preset.label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) StudioCyan else TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -323,6 +378,7 @@ fun AdjustmentsPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -892,6 +948,7 @@ fun DrawPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {

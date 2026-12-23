@@ -54,6 +54,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -100,7 +102,7 @@ fun EditorCanvas(
     onCropChange: (NormalizedCropRect) -> Unit,
     onCutoutWandTap: (Float, Float) -> Unit,
     onCutoutBrushStart: () -> Unit,
-    onCutoutBrushPoint: (Float, Float, Boolean) -> Unit,
+    onCutoutBrushPoint: (Float, Float, Boolean, Float) -> Unit,
     onDrawStart: (NormPoint) -> Unit,
     onDrawMove: (NormPoint) -> Unit,
     onDrawEnd: () -> Unit,
@@ -361,31 +363,46 @@ fun EditorCanvas(
                 )
             }
             state.activeTool == EditorTool.DRAW -> Modifier.pointerInput(imageOrigin, displaySize, zoomScale, panOffset, state.brushType, state.brushColorArgb, state.brushWidthNorm, state.brushAlpha) {
-                detectDragGestures(
-                    onDragStart = { start ->
-                        val local = toUnzoomed(start)
-                        activeDrawCursor = local
-                        val nx = ((local.x - imageOrigin.x) / displaySize.width).coerceIn(0f, 1f)
-                        val ny = ((local.y - imageOrigin.y) / displaySize.height).coerceIn(0f, 1f)
-                        onDrawStart(NormPoint(nx, ny))
-                    },
-                    onDragEnd = {
+                awaitPointerEventScope {
+                    while (true) {
+                        val downEvent = awaitPointerEvent(PointerEventPass.Main)
+                        val down = downEvent.changes.firstOrNull { !it.previousPressed && it.pressed } ?: continue
+                        if (downEvent.changes.count { it.pressed } > 1) continue
+                        val pointerId = down.id
+                        val isStylus = down.type == PointerType.Stylus || down.type == PointerType.Eraser
+                        val startPressure = if (isStylus) (0.38f + down.pressure.coerceIn(0f, 1f) * 1.1f).coerceIn(0.38f, 1.48f) else 1f
+                        val startLocal = toUnzoomed(down.position)
+                        activeDrawCursor = startLocal
+                        val sx = ((startLocal.x - imageOrigin.x) / displaySize.width).coerceIn(0f, 1f)
+                        val sy = ((startLocal.y - imageOrigin.y) / displaySize.height).coerceIn(0f, 1f)
+                        onDrawStart(NormPoint(sx, sy, startPressure))
+                        down.consume()
+
+                        var finished = false
+                        while (!finished) {
+                            val event = awaitPointerEvent(PointerEventPass.Main)
+                            if (event.changes.count { it.pressed } > 1) {
+                                finished = true
+                                continue
+                            }
+                            val change = event.changes.firstOrNull { it.id == pointerId }
+                            if (change == null || !change.pressed) {
+                                finished = true
+                            } else {
+                                val pIsStylus = change.type == PointerType.Stylus || change.type == PointerType.Eraser
+                                val pScale = if (pIsStylus) (0.38f + change.pressure.coerceIn(0f, 1f) * 1.1f).coerceIn(0.38f, 1.48f) else 1f
+                                val local = toUnzoomed(change.position)
+                                activeDrawCursor = local
+                                val nx = ((local.x - imageOrigin.x) / displaySize.width).coerceIn(0f, 1f)
+                                val ny = ((local.y - imageOrigin.y) / displaySize.height).coerceIn(0f, 1f)
+                                onDrawMove(NormPoint(nx, ny, pScale))
+                                change.consume()
+                            }
+                        }
                         activeDrawCursor = null
                         onDrawEnd()
-                    },
-                    onDragCancel = {
-                        activeDrawCursor = null
-                        onDrawEnd()
-                    },
-                    onDrag = { change, _ ->
-                        change.consume()
-                        val local = toUnzoomed(change.position)
-                        activeDrawCursor = local
-                        val nx = ((local.x - imageOrigin.x) / displaySize.width).coerceIn(0f, 1f)
-                        val ny = ((local.y - imageOrigin.y) / displaySize.height).coerceIn(0f, 1f)
-                        onDrawMove(NormPoint(nx, ny))
                     }
-                )
+                }
             }
             state.activeTool == EditorTool.CUTOUT -> {
                 if (state.cutoutToolMode == CutoutToolMode.WAND) {
@@ -403,28 +420,48 @@ fun EditorCanvas(
                 } else {
                     val isErase = state.cutoutToolMode == CutoutToolMode.ERASE
                     Modifier.pointerInput(imageOrigin, displaySize, zoomScale, panOffset, useCanvasFit, canvasFit.paddingNorm, isErase, state.cutoutBrushRadiusNorm) {
-                        detectDragGestures(
-                            onDragStart = { start ->
-                                val local = toUnzoomed(start)
-                                activeBrushCursor = local
+                        awaitPointerEventScope {
+                            while (true) {
+                                val downEvent = awaitPointerEvent(PointerEventPass.Main)
+                                val down = downEvent.changes.firstOrNull { !it.previousPressed && it.pressed } ?: continue
+                                if (downEvent.changes.count { it.pressed } > 1) continue
+                                val pointerId = down.id
+                                val startIsStylus = down.type == PointerType.Stylus || down.type == PointerType.Eraser
+                                val startPressure = if (startIsStylus) (0.55f + down.pressure.coerceIn(0f, 1f) * 0.8f).coerceIn(0.55f, 1.35f) else 1f
+                                val startLocal = toUnzoomed(down.position)
+                                activeBrushCursor = startLocal
                                 onCutoutBrushStart()
-                                val (nx, ny) = screenToPhotoNorm(start)
-                                val rx = if (cropRect.isFull) nx else cropRect.left + nx * cropRect.width
-                                val ry = if (cropRect.isFull) ny else cropRect.top + ny * cropRect.height
-                                onCutoutBrushPoint(rx, ry, isErase)
-                            },
-                            onDragEnd = { activeBrushCursor = null },
-                            onDragCancel = { activeBrushCursor = null },
-                            onDrag = { change, _ ->
-                                change.consume()
-                                val local = toUnzoomed(change.position)
-                                activeBrushCursor = local
-                                val (nx, ny) = screenToPhotoNorm(change.position)
-                                val rx = if (cropRect.isFull) nx else cropRect.left + nx * cropRect.width
-                                val ry = if (cropRect.isFull) ny else cropRect.top + ny * cropRect.height
-                                onCutoutBrushPoint(rx, ry, isErase)
+                                val (snx, sny) = screenToPhotoNorm(down.position)
+                                val srx = if (cropRect.isFull) snx else cropRect.left + snx * cropRect.width
+                                val sry = if (cropRect.isFull) sny else cropRect.top + sny * cropRect.height
+                                onCutoutBrushPoint(srx, sry, isErase, startPressure)
+                                down.consume()
+
+                                var finished = false
+                                while (!finished) {
+                                    val event = awaitPointerEvent(PointerEventPass.Main)
+                                    if (event.changes.count { it.pressed } > 1) {
+                                        finished = true
+                                        continue
+                                    }
+                                    val change = event.changes.firstOrNull { it.id == pointerId }
+                                    if (change == null || !change.pressed) {
+                                        finished = true
+                                    } else {
+                                        val pIsStylus = change.type == PointerType.Stylus || change.type == PointerType.Eraser
+                                        val pScale = if (pIsStylus) (0.55f + change.pressure.coerceIn(0f, 1f) * 0.8f).coerceIn(0.55f, 1.35f) else 1f
+                                        val local = toUnzoomed(change.position)
+                                        activeBrushCursor = local
+                                        val (nx, ny) = screenToPhotoNorm(change.position)
+                                        val rx = if (cropRect.isFull) nx else cropRect.left + nx * cropRect.width
+                                        val ry = if (cropRect.isFull) ny else cropRect.top + ny * cropRect.height
+                                        onCutoutBrushPoint(rx, ry, isErase, pScale)
+                                        change.consume()
+                                    }
+                                }
+                                activeBrushCursor = null
                             }
-                        )
+                        }
                     }
                 }
             }
@@ -470,9 +507,41 @@ fun EditorCanvas(
             else -> Modifier
         }
 
+        // Track mouse/trackpad/stylus hover position so brush & eraser rings appear before clicking
+        val hoverModifier = if (
+            state.activeTool == EditorTool.DRAW ||
+            (state.activeTool == EditorTool.CUTOUT && state.cutoutToolMode != CutoutToolMode.WAND)
+        ) {
+            Modifier.pointerInput(state.activeTool, state.cutoutToolMode, zoomScale, panOffset) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val first = event.changes.firstOrNull() ?: continue
+                        if (first.pressed) continue
+                        when (event.type) {
+                            PointerEventType.Enter, PointerEventType.Move -> {
+                                val local = toUnzoomed(first.position)
+                                if (state.activeTool == EditorTool.DRAW) {
+                                    activeDrawCursor = local
+                                } else {
+                                    activeBrushCursor = local
+                                }
+                            }
+                            PointerEventType.Exit -> {
+                                activeDrawCursor = null
+                                activeBrushCursor = null
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
+            }
+        } else Modifier
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .then(hoverModifier)
                 .then(pinchPanModifier)
                 .then(pointerModifier)
         ) {

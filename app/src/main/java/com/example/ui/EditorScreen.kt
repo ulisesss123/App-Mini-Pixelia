@@ -11,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +35,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Redo
@@ -72,8 +75,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -198,14 +211,59 @@ fun EditorScreen(
         viewModel.setComparingOriginal(isComparePressed)
     }
 
+    val keyboardFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        try { keyboardFocusRequester.requestFocus() } catch (_: Throwable) {}
+    }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(ObsidianBg)
             .windowInsetsPadding(WindowInsets.statusBars)
             .navigationBarsPadding()
+            .focusRequester(keyboardFocusRequester)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val mod = event.isCtrlPressed || event.isMetaPressed
+                when {
+                    mod && event.key == Key.Z && event.isShiftPressed -> {
+                        if (state.canRedo) viewModel.redo()
+                        true
+                    }
+                    mod && event.key == Key.Y -> {
+                        if (state.canRedo) viewModel.redo()
+                        true
+                    }
+                    mod && event.key == Key.Z -> {
+                        if (state.canUndo) viewModel.undo()
+                        true
+                    }
+                    mod && event.key == Key.S -> {
+                        if (state.activeTool == EditorTool.EXPORT) {
+                            viewModel.exportToGallery()
+                        } else {
+                            viewModel.selectTool(EditorTool.EXPORT)
+                        }
+                        true
+                    }
+                    event.key == Key.Escape -> {
+                        handleBackAttempt()
+                        true
+                    }
+                    else -> false
+                }
+            }
     ) {
-        val isWide = maxWidth >= 700.dp
+        val isThreePane = maxWidth >= 840.dp || (maxWidth >= 700.dp && maxWidth > maxHeight)
+        val isSidePanel = maxWidth >= 600.dp
+        val inspectorWidth = when {
+            maxWidth >= 1080.dp -> 352.dp
+            maxWidth >= 840.dp -> 320.dp
+            maxWidth >= 700.dp -> 304.dp
+            else -> 276.dp
+        }
 
         Column(modifier = Modifier.fillMaxSize()) {
             // Top Studio Toolbar
@@ -379,8 +437,8 @@ fun EditorScreen(
                 }
             }
 
-            if (isWide) {
-                // Canonical Tablet / Foldable Layout: Canvas + Side Inspector Panel
+            if (isSidePanel) {
+                // Canonical Tablet / Foldable Layout: Canvas + Side Inspector (+ Vertical Tool Rail on wide screens)
                 Row(modifier = Modifier.weight(1f)) {
                     EditorCanvas(
                         state = state,
@@ -409,15 +467,18 @@ fun EditorScreen(
                     VerticalDivider(color = HairlineBorder, thickness = 1.dp)
                     Column(
                         modifier = Modifier
-                            .width(340.dp)
+                            .width(inspectorWidth)
                             .fillMaxHeight()
                             .background(SlateSurface)
                     ) {
-                        ToolDock(
-                            activeTool = state.activeTool,
-                            onSelectTool = viewModel::selectTool
-                        )
-                        HorizontalDivider(color = HairlineBorder, thickness = 1.dp)
+                        if (!isThreePane) {
+                            // Medium Portrait / Square Foldable: 3×3 grid shows every tool without horizontal scrolling
+                            ToolGridDock(
+                                activeTool = state.activeTool,
+                                onSelectTool = viewModel::selectTool
+                            )
+                            HorizontalDivider(color = HairlineBorder, thickness = 1.dp)
+                        }
                         Box(modifier = Modifier.weight(1f)) {
                             ActiveToolPanelContent(
                                 state = state,
@@ -425,6 +486,13 @@ fun EditorScreen(
                                 onTriggerPreview = triggerPreview
                             )
                         }
+                    }
+                    if (isThreePane) {
+                        VerticalDivider(color = HairlineBorder, thickness = 1.dp)
+                        ToolRail(
+                            activeTool = state.activeTool,
+                            onSelectTool = viewModel::selectTool
+                        )
                     }
                 }
             } else {
@@ -601,6 +669,56 @@ private fun ActiveToolPanelContent(
     }
 }
 
+private fun toolIconFor(tool: EditorTool): ImageVector = when (tool) {
+    EditorTool.CROP -> Icons.Rounded.Crop
+    EditorTool.CANVAS -> Icons.Rounded.AspectRatio
+    EditorTool.FILTERS -> Icons.Rounded.FilterVintage
+    EditorTool.ADJUST -> Icons.Rounded.Tune
+    EditorTool.CUTOUT -> Icons.Rounded.AutoFixHigh
+    EditorTool.TEXT -> Icons.Rounded.Title
+    EditorTool.DRAW -> Icons.Rounded.Brush
+    EditorTool.VECTOR -> Icons.Rounded.Polyline
+    EditorTool.EXPORT -> Icons.Rounded.Output
+}
+
+@Composable
+private fun ToolDockItem(
+    tool: EditorTool,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onSelect: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onSelect)
+            .testTag("tool_tab_${tool.name.lowercase()}"),
+        color = if (selected) StudioCyan.copy(alpha = 0.16f) else Color.Transparent,
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Icon(
+                imageVector = toolIconFor(tool),
+                contentDescription = tool.labelRes,
+                tint = if (selected) StudioCyan else TextSecondary,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = tool.labelRes,
+                fontSize = 11.sp,
+                color = if (selected) StudioCyan else TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
 @Composable
 private fun ToolDock(
     activeTool: EditorTool,
@@ -613,46 +731,70 @@ private fun ToolDock(
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items(EditorTool.entries) { tool ->
-            val selected = activeTool == tool
-            val icon: ImageVector = when (tool) {
-                EditorTool.CROP -> Icons.Rounded.Crop
-                EditorTool.CANVAS -> Icons.Rounded.AspectRatio
-                EditorTool.FILTERS -> Icons.Rounded.FilterVintage
-                EditorTool.ADJUST -> Icons.Rounded.Tune
-                EditorTool.CUTOUT -> Icons.Rounded.AutoFixHigh
-                EditorTool.TEXT -> Icons.Rounded.Title
-                EditorTool.DRAW -> Icons.Rounded.Brush
-                EditorTool.VECTOR -> Icons.Rounded.Polyline
-                EditorTool.EXPORT -> Icons.Rounded.Output
-            }
-            Surface(
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { onSelectTool(tool) }
-                    .testTag("tool_tab_${tool.name.lowercase()}"),
-                color = if (selected) StudioCyan.copy(alpha = 0.16f) else Color.Transparent,
-                shape = RoundedCornerShape(12.dp)
+            ToolDockItem(
+                tool = tool,
+                selected = activeTool == tool,
+                onSelect = { onSelectTool(tool) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToolGridDock(
+    activeTool: EditorTool,
+    onSelectTool: (EditorTool) -> Unit
+) {
+    val rows = remember { EditorTool.entries.chunked(3) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        rows.forEach { rowTools ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = tool.labelRes,
-                        tint = if (selected) StudioCyan else TextSecondary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = tool.labelRes,
-                        fontSize = 11.sp,
-                        color = if (selected) StudioCyan else TextSecondary,
-                        maxLines = 1
+                rowTools.forEach { tool ->
+                    ToolDockItem(
+                        tool = tool,
+                        selected = activeTool == tool,
+                        modifier = Modifier.weight(1f),
+                        onSelect = { onSelectTool(tool) }
                     )
                 }
+                repeat(3 - rowTools.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun ToolRail(
+    activeTool: EditorTool,
+    onSelectTool: (EditorTool) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(76.dp)
+            .fillMaxHeight()
+            .background(ObsidianBg)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        EditorTool.entries.forEach { tool ->
+            ToolDockItem(
+                tool = tool,
+                selected = activeTool == tool,
+                modifier = Modifier.fillMaxWidth(),
+                onSelect = { onSelectTool(tool) }
+            )
         }
     }
 }

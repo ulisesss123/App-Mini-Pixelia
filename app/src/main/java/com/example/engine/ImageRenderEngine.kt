@@ -592,23 +592,7 @@ object ImageRenderEngine {
         val baseDim = min(width, height)
         for (stroke in strokes) {
             if (stroke.points.isEmpty()) continue
-            val path = Path()
             val pts = stroke.points
-            path.moveTo(pts[0].x * width, pts[0].y * height)
-            if (pts.size == 1) {
-                path.lineTo(pts[0].x * width + 0.5f, pts[0].y * height + 0.5f)
-            } else {
-                for (i in 1 until pts.size) {
-                    val prev = pts[i - 1]
-                    val curr = pts[i]
-                    val midX = (prev.x + curr.x) * 0.5f * width
-                    val midY = (prev.y + curr.y) * 0.5f * height
-                    path.quadTo(prev.x * width, prev.y * height, midX, midY)
-                }
-                val last = pts.last()
-                path.lineTo(last.x * width, last.y * height)
-            }
-
             val strokePx = (stroke.strokeWidthNorm * baseDim).coerceAtLeast(2f)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
@@ -638,6 +622,52 @@ object ImageRenderEngine {
                     }
                 }
             }
+
+            val hasVariablePressure = pts.size > 1 && pts.any { kotlin.math.abs(it.pressure - 1f) > 0.04f }
+            if (hasVariablePressure) {
+                val baseWidth = paint.strokeWidth
+                for (i in 1 until pts.size) {
+                    val prev = pts[i - 1]
+                    val curr = pts[i]
+                    val pScale = ((prev.pressure + curr.pressure) * 0.5f).coerceIn(0.35f, 1.55f)
+                    paint.strokeWidth = (baseWidth * pScale).coerceAtLeast(1.5f)
+                    canvas.drawLine(prev.x * width, prev.y * height, curr.x * width, curr.y * height, paint)
+                }
+                if (stroke.brushType == BrushType.NEON) {
+                    val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        style = Paint.Style.STROKE
+                        strokeCap = Paint.Cap.ROUND
+                        strokeJoin = Paint.Join.ROUND
+                        color = Color.WHITE
+                        alpha = (stroke.alpha * 245).roundToInt().coerceIn(20, 255)
+                    }
+                    for (i in 1 until pts.size) {
+                        val prev = pts[i - 1]
+                        val curr = pts[i]
+                        val pScale = ((prev.pressure + curr.pressure) * 0.5f).coerceIn(0.35f, 1.55f)
+                        corePaint.strokeWidth = (strokePx * pScale * 0.42f).coerceAtLeast(1.2f)
+                        canvas.drawLine(prev.x * width, prev.y * height, curr.x * width, curr.y * height, corePaint)
+                    }
+                }
+                continue
+            }
+
+            val path = Path()
+            path.moveTo(pts[0].x * width, pts[0].y * height)
+            if (pts.size == 1) {
+                path.lineTo(pts[0].x * width + 0.5f, pts[0].y * height + 0.5f)
+            } else {
+                for (i in 1 until pts.size) {
+                    val prev = pts[i - 1]
+                    val curr = pts[i]
+                    val midX = (prev.x + curr.x) * 0.5f * width
+                    val midY = (prev.y + curr.y) * 0.5f * height
+                    path.quadTo(prev.x * width, prev.y * height, midX, midY)
+                }
+                val last = pts.last()
+                path.lineTo(last.x * width, last.y * height)
+            }
+
             canvas.drawPath(path, paint)
 
             if (stroke.brushType == BrushType.NEON) {
