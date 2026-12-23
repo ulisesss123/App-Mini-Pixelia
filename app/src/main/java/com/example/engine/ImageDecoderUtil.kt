@@ -97,6 +97,40 @@ object ImageDecoderUtil {
         )
     }
 
+    fun queryDisplayName(context: Context, uri: Uri): String {
+        return queryFileInfo(context.contentResolver, uri).first
+    }
+
+    fun loadThumbnailFromUri(context: Context, uri: Uri, maxDim: Int = 360): Bitmap? {
+        return try {
+            val source = ImageDecoder.createSource(context.contentResolver, uri)
+            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                val currentMax = max(info.size.width, info.size.height)
+                if (currentMax > maxDim) {
+                    val scale = maxDim.toFloat() / currentMax
+                    decoder.setTargetSize(
+                        max(1, (info.size.width * scale).roundToInt()),
+                        max(1, (info.size.height * scale).roundToInt())
+                    )
+                }
+            }
+        } catch (_: Throwable) {
+            try {
+                val resolver = context.contentResolver
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                openStream(resolver, uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+                val opts = BitmapFactory.Options().apply {
+                    inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, maxDim)
+                }
+                openStream(resolver, uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+            } catch (_: Throwable) {
+                null
+            }
+        }
+    }
+
     private fun decodeWithImageDecoder(resolver: ContentResolver, uri: Uri): Bitmap? {
         return try {
             val source = ImageDecoder.createSource(resolver, uri)

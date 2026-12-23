@@ -661,6 +661,7 @@ private fun ActiveToolPanelContent(
                 onPdfPageSizeChange = viewModel::updateExportPdfPageSize,
                 onFlattenColorChange = viewModel::updateExportFlattenColor,
                 onFixExtension = viewModel::fixExtensionMismatch,
+                onOpenMultiPdf = viewModel::openMultiPdfFromCurrentImage,
                 onSaveGallery = viewModel::exportToGallery,
                 onSaveAs = viewModel::requestSaveAs,
                 onShare = viewModel::shareCurrentImage

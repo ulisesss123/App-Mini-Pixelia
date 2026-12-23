@@ -55,8 +55,15 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 enum class AppScreen {
-    HOME, EDITOR
+    HOME, EDITOR, MULTI_PDF
 }
+
+data class MultiPdfPageItem(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val uri: Uri,
+    val displayName: String,
+    val thumbnail: Bitmap? = null
+)
 
 sealed interface UiEvent {
     data class ShowMessage(val text: String, val isError: Boolean = false) : UiEvent
@@ -64,6 +71,7 @@ sealed interface UiEvent {
     data class LaunchSaveAs(val suggestedName: String, val mimeType: String) : UiEvent
     data class LaunchSaveSvgAs(val suggestedName: String) : UiEvent
     data class LaunchSavePdfAs(val suggestedName: String) : UiEvent
+    data class LaunchSaveMultiPdfAs(val suggestedName: String) : UiEvent
 }
 
 data class EditorUiState(
@@ -114,6 +122,13 @@ data class EditorUiState(
     val vectorConfig: VectorConfig = VectorConfig(),
     val vectorResult: VectorResult? = null,
     val isVectorizing: Boolean = false,
+
+    // Multi-image PDF builder controls
+    val multiPdfPages: List<MultiPdfPageItem> = emptyList(),
+    val multiPdfPageSize: PdfPageSize = PdfPageSize.A4,
+    val multiPdfQuality: Int = 85,
+    val multiPdfFlattenColorArgb: Long = 0xFFFFFFFFL,
+    val multiPdfFileName: String = "documento_pixelia",
 
     // History & save flags
     val canUndo: Boolean = false,
@@ -1268,6 +1283,196 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             } catch (_: Throwable) {
                 _uiState.update { it.copy(isExporting = false) }
                 _events.emit(UiEvent.ShowMessage("No se pudo compartir el SVG", isError = true))
+            }
+        }
+    }
+
+    // --- Multi-Image PDF Builder ---
+
+    fun openMultiPdfScreen(initialUris: List<Uri> = emptyList()) {
+        _uiState.update { it.copy(screen = AppScreen.MULTI_PDF) }
+        if (initialUris.isNotEmpty()) {
+            addMultiPdfUris(initialUris, replaceExisting = true)
+        }
+    }
+
+    fun openMultiPdfFromCurrentImage() {
+        val currentUri = _uiState.value.metadata?.sourceUri
+        _uiState.update { it.copy(screen = AppScreen.MULTI_PDF) }
+        if (currentUri != null) {
+            addMultiPdfUris(listOf(currentUri), replaceExisting = true)
+        }
+    }
+
+    fun addMultiPdfUris(uris: List<Uri>, replaceExisting: Boolean = false) {
+        if (uris.isEmpty()) return
+        val newItems = uris.map { uri ->
+            MultiPdfPageItem(
+                uri = uri,
+                displayName = "Imagen",
+                thumbnail = null
+            )
+        }
+        _uiState.update { s ->
+            val updated = if (replaceExisting) newItems else s.multiPdfPages + newItems
+            s.copy(
+                screen = AppScreen.MULTI_PDF,
+                multiPdfPages = updated
+            )
+        }
+        // Load display names and thumbnails asynchronously so UI stays snappy
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            newItems.forEach { placeholder ->
+                val (name, thumb) = withContext(Dispatchers.IO) {
+                    val dn = ImageDecoderUtil.queryDisplayName(app, placeholder.uri)
+                    val bm = ImageDecoderUtil.loadThumbnailFromUri(app, placeholder.uri, maxDim = 360)
+                    dn to bm
+                }
+                _uiState.update { s ->
+                    s.copy(
+                        multiPdfPages = s.multiPdfPages.map { item ->
+                            if (item.id == placeholder.id) {
+                                item.copy(displayName = name, thumbnail = thumb)
+                            } else item
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    fun moveMultiPdfPage(fromIndex: Int, toIndex: Int) {
+        _uiState.update { s ->
+            val list = s.multiPdfPages.toMutableList()
+            if (fromIndex !in list.indices || toIndex !in list.indices || fromIndex == toIndex) {
+                return@update s
+            }
+            val item = list.removeAt(fromIndex)
+            list.add(toIndex, item)
+            s.copy(multiPdfPages = list)
+        }
+    }
+
+    fun removeMultiPdfPage(id: String) {
+        _uiState.update { s ->
+            s.copy(multiPdfPages = s.multiPdfPages.filterNot { it.id == id })
+        }
+    }
+
+    fun clearMultiPdfPages() {
+        _uiState.update { it.copy(multiPdfPages = emptyList()) }
+    }
+
+    fun updateMultiPdfPageSize(size: PdfPageSize) {
+        _uiState.update { it.copy(multiPdfPageSize = size) }
+    }
+
+    fun updateMultiPdfQuality(quality: Int) {
+        _uiState.update { it.copy(multiPdfQuality = quality.coerceIn(20, 100)) }
+    }
+
+    fun updateMultiPdfFlattenColor(argb: Long) {
+        _uiState.update { it.copy(multiPdfFlattenColorArgb = argb) }
+    }
+
+    fun updateMultiPdfFileName(name: String) {
+        _uiState.update { it.copy(multiPdfFileName = name) }
+    }
+
+    fun exportMultiPdfToDownloads() {
+        val s = _uiState.value
+        val uris = s.multiPdfPages.map { it.uri }
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isExporting = true) }
+            try {
+                val exported = ExportManager.saveMultiPdfToDownloads(
+                    context = getApplication(),
+                    uris = uris,
+                    prefix = s.multiPdfFileName.ifBlank { "documento_pixelia" },
+                    quality = s.multiPdfQuality,
+                    pageSize = s.multiPdfPageSize,
+                    flattenColorArgb = s.multiPdfFlattenColorArgb.toInt()
+                )
+                _uiState.update { it.copy(isExporting = false) }
+                _events.emit(
+                    UiEvent.ShowMessage(
+                        "PDF (${uris.size} pág.) guardado en Descargas/MiniPixelia (${ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)})"
+                    )
+                )
+            } catch (t: Throwable) {
+                _uiState.update { it.copy(isExporting = false) }
+                _events.emit(
+                    UiEvent.ShowMessage("No se pudo crear el PDF: ${t.localizedMessage ?: "error"}", isError = true)
+                )
+            }
+        }
+    }
+
+    fun requestSaveMultiPdfAs() {
+        val s = _uiState.value
+        if (s.multiPdfPages.isEmpty()) return
+        val stem = s.multiPdfFileName.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "documento_pixelia" }
+        viewModelScope.launch {
+            _events.emit(UiEvent.LaunchSaveMultiPdfAs("$stem.pdf"))
+        }
+    }
+
+    fun exportMultiPdfToUri(targetUri: Uri) {
+        val s = _uiState.value
+        val uris = s.multiPdfPages.map { it.uri }
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isExporting = true) }
+            try {
+                val stem = s.multiPdfFileName.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "documento_pixelia" }
+                val exported = ExportManager.saveMultiPdfToUri(
+                    context = getApplication(),
+                    uris = uris,
+                    targetUri = targetUri,
+                    displayName = "$stem.pdf",
+                    quality = s.multiPdfQuality,
+                    pageSize = s.multiPdfPageSize,
+                    flattenColorArgb = s.multiPdfFlattenColorArgb.toInt()
+                )
+                _uiState.update { it.copy(isExporting = false) }
+                _events.emit(
+                    UiEvent.ShowMessage(
+                        "PDF (${uris.size} pág.) exportado (${ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)})"
+                    )
+                )
+            } catch (t: Throwable) {
+                _uiState.update { it.copy(isExporting = false) }
+                _events.emit(
+                    UiEvent.ShowMessage("No se pudo guardar el PDF: ${t.localizedMessage ?: "error"}", isError = true)
+                )
+            }
+        }
+    }
+
+    fun shareMultiPdf() {
+        val s = _uiState.value
+        val uris = s.multiPdfPages.map { it.uri }
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isExporting = true) }
+            try {
+                val intent = ExportManager.prepareMultiPdfShareIntent(
+                    context = getApplication(),
+                    uris = uris,
+                    prefix = s.multiPdfFileName.ifBlank { "documento_pixelia" },
+                    quality = s.multiPdfQuality,
+                    pageSize = s.multiPdfPageSize,
+                    flattenColorArgb = s.multiPdfFlattenColorArgb.toInt()
+                )
+                _uiState.update { it.copy(isExporting = false) }
+                _events.emit(UiEvent.LaunchShare(intent))
+            } catch (t: Throwable) {
+                _uiState.update { it.copy(isExporting = false) }
+                _events.emit(
+                    UiEvent.ShowMessage("No se pudo compartir el PDF: ${t.localizedMessage ?: "error"}", isError = true)
+                )
             }
         }
     }

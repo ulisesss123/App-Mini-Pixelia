@@ -261,97 +261,162 @@ object CustomImageEncoders {
         pageSize: PdfPageSize,
         out: OutputStream
     ) {
-        val imgW = bitmap.width
-        val imgH = bitmap.height
-        val jpegBytes = ByteArrayOutputStream().use { bos ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(10, 100), bos)
-            bos.toByteArray()
-        }
+        encodeMultiPagePdf(
+            pageCount = 1,
+            quality = quality,
+            pageSize = pageSize,
+            flattenColorArgb = 0xFFFFFFFF.toInt(),
+            pageProvider = { bitmap },
+            recycleAfterWrite = false,
+            out = out
+        )
+    }
 
-        val isLandscape = imgW > imgH
-        val (pageW, pageH, drawW, drawH, offsetX, offsetY) = when (pageSize) {
-            PdfPageSize.FIT -> {
-                // Keep exact image ratio capped to a friendly viewer dimension (~842pt max side)
-                val maxPt = 842f
-                val scale = min(1f, maxPt / max(imgW, imgH).coerceAtLeast(1))
-                val pw = max(72f, imgW * scale)
-                val ph = max(72f, imgH * scale)
-                PdfPlacement(pw, ph, pw, ph, 0f, 0f)
-            }
-            PdfPageSize.A4, PdfPageSize.LETTER -> {
-                val baseShort = if (pageSize == PdfPageSize.A4) 595.28f else 612f
-                val baseLong = if (pageSize == PdfPageSize.A4) 841.89f else 792f
-                val pw = if (isLandscape) baseLong else baseShort
-                val ph = if (isLandscape) baseShort else baseLong
-                val margin = 28f
-                val availW = pw - margin * 2f
-                val availH = ph - margin * 2f
-                val scale = min(availW / imgW.coerceAtLeast(1), availH / imgH.coerceAtLeast(1))
-                val dw = imgW * scale
-                val dh = imgH * scale
-                PdfPlacement(pw, ph, dw, dh, (pw - dw) * 0.5f, (ph - dh) * 0.5f)
-            }
-        }
+    /**
+     * Pure-Kotlin PDF 1.4 multi-page encoder.
+     * Calls [pageProvider] one page at a time and optionally recycles each returned [Bitmap]
+     * right after JPEG encoding so exporting dozens of photos stays memory-safe.
+     */
+    fun encodeMultiPagePdf(
+        pageCount: Int,
+        quality: Int,
+        pageSize: PdfPageSize,
+        flattenColorArgb: Int,
+        pageProvider: (index: Int) -> Bitmap,
+        recycleAfterWrite: Boolean = true,
+        out: OutputStream
+    ) {
+        require(pageCount > 0) { "Selecciona al menos una imagen para crear el PDF" }
 
         fun fmt(v: Float): String = String.format(Locale.US, "%.2f", v)
 
-        val contentStream = "q\n${fmt(drawW)} 0 0 ${fmt(drawH)} ${fmt(offsetX)} ${fmt(offsetY)} cm\n/Im0 Do\nQ\n"
-            .toByteArray(Charsets.US_ASCII)
+        // Object layout:
+        // 1: Catalog
+        // 2: Pages
+        // For each page i in 0 until pageCount:
+        //   pageObj = 3 + i * 3
+        //   imgObj  = 4 + i * 3
+        //   cntObj  = 5 + i * 3
+        val totalObjects = 2 + pageCount * 3
+        val offsets = LongArray(totalObjects + 1)
+        val counting = CountingByteWriter(out)
 
-        // Write PDF sequentially while recording exact byte offsets for xref table
-        val buffer = ByteArrayOutputStream(jpegBytes.size + 1024)
         fun writeAscii(s: String) {
-            buffer.write(s.toByteArray(Charsets.US_ASCII))
+            counting.write(s.toByteArray(Charsets.US_ASCII))
         }
 
         writeAscii("%PDF-1.4\n%")
-        buffer.write(byteArrayOf(0xE2.toByte(), 0xE3.toByte(), 0xCF.toByte(), 0xD3.toByte(), '\n'.code.toByte()))
-        val offsets = LongArray(6)
+        counting.write(byteArrayOf(0xE2.toByte(), 0xE3.toByte(), 0xCF.toByte(), 0xD3.toByte(), '\n'.code.toByte()))
 
         // 1: Catalog
-        offsets[1] = buffer.size().toLong()
+        offsets[1] = counting.bytesWritten
         writeAscii("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
 
-        // 2: Pages
-        offsets[2] = buffer.size().toLong()
-        writeAscii("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n")
+        // 2: Pages root
+        val kids = buildString {
+            for (i in 0 until pageCount) {
+                if (i > 0) append(' ')
+                append(3 + i * 3)
+                append(" 0 R")
+            }
+        }
+        offsets[2] = counting.bytesWritten
+        writeAscii("2 0 obj\n<< /Type /Pages /Kids [$kids] /Count $pageCount >>\nendobj\n")
 
-        // 3: Page
-        offsets[3] = buffer.size().toLong()
-        writeAscii(
-            "3 0 obj\n<< /Type /Page /Parent 2 0 R " +
-                "/MediaBox [0 0 ${fmt(pageW)} ${fmt(pageH)}] " +
-                "/Resources << /XObject << /Im0 4 0 R >> >> " +
-                "/Contents 5 0 R >>\nendobj\n"
-        )
+        val jpegQuality = quality.coerceIn(10, 100)
+        for (i in 0 until pageCount) {
+            val rawBitmap = pageProvider(i)
+            val prepared = if (rawBitmap.hasAlpha()) {
+                flattenAlpha(rawBitmap, flattenColorArgb)
+            } else {
+                rawBitmap
+            }
+            val imgW = prepared.width
+            val imgH = prepared.height
+            val jpegBytes = try {
+                ByteArrayOutputStream().use { bos ->
+                    prepared.compress(Bitmap.CompressFormat.JPEG, jpegQuality, bos)
+                    bos.toByteArray()
+                }
+            } finally {
+                if (prepared !== rawBitmap && !prepared.isRecycled) prepared.recycle()
+                if (recycleAfterWrite && !rawBitmap.isRecycled) rawBitmap.recycle()
+            }
 
-        // 4: Image XObject (DCTDecode / JPEG)
-        offsets[4] = buffer.size().toLong()
-        writeAscii(
-            "4 0 obj\n<< /Type /XObject /Subtype /Image " +
-                "/Width $imgW /Height $imgH " +
-                "/ColorSpace /DeviceRGB /BitsPerComponent 8 " +
-                "/Filter /DCTDecode /Length ${jpegBytes.size} >>\nstream\n"
-        )
-        buffer.write(jpegBytes)
-        writeAscii("\nendstream\nendobj\n")
+            val isLandscape = imgW > imgH
+            val placement = when (pageSize) {
+                PdfPageSize.FIT -> {
+                    val maxPt = 842f
+                    val scale = min(1f, maxPt / max(imgW, imgH).coerceAtLeast(1))
+                    val pw = max(72f, imgW * scale)
+                    val ph = max(72f, imgH * scale)
+                    PdfPlacement(pw, ph, pw, ph, 0f, 0f)
+                }
+                PdfPageSize.A4, PdfPageSize.LETTER -> {
+                    val baseShort = if (pageSize == PdfPageSize.A4) 595.28f else 612f
+                    val baseLong = if (pageSize == PdfPageSize.A4) 841.89f else 792f
+                    val pw = if (isLandscape) baseLong else baseShort
+                    val ph = if (isLandscape) baseShort else baseLong
+                    val margin = 28f
+                    val availW = pw - margin * 2f
+                    val availH = ph - margin * 2f
+                    val scale = min(availW / imgW.coerceAtLeast(1), availH / imgH.coerceAtLeast(1))
+                    val dw = imgW * scale
+                    val dh = imgH * scale
+                    PdfPlacement(pw, ph, dw, dh, (pw - dw) * 0.5f, (ph - dh) * 0.5f)
+                }
+            }
 
-        // 5: Content stream
-        offsets[5] = buffer.size().toLong()
-        writeAscii("5 0 obj\n<< /Length ${contentStream.size} >>\nstream\n")
-        buffer.write(contentStream)
-        writeAscii("endstream\nendobj\n")
+            val pageObj = 3 + i * 3
+            val imgObj = 4 + i * 3
+            val cntObj = 5 + i * 3
+            val contentStream = (
+                "q\n${fmt(placement.drawW)} 0 0 ${fmt(placement.drawH)} " +
+                    "${fmt(placement.offsetX)} ${fmt(placement.offsetY)} cm\n/Im0 Do\nQ\n"
+                ).toByteArray(Charsets.US_ASCII)
 
-        // Cross-reference table
-        val xrefOffset = buffer.size().toLong()
-        writeAscii("xref\n0 6\n")
+            offsets[pageObj] = counting.bytesWritten
+            writeAscii(
+                "$pageObj 0 obj\n<< /Type /Page /Parent 2 0 R " +
+                    "/MediaBox [0 0 ${fmt(placement.pageW)} ${fmt(placement.pageH)}] " +
+                    "/Resources << /XObject << /Im0 $imgObj 0 R >> >> " +
+                    "/Contents $cntObj 0 R >>\nendobj\n"
+            )
+
+            offsets[imgObj] = counting.bytesWritten
+            writeAscii(
+                "$imgObj 0 obj\n<< /Type /XObject /Subtype /Image " +
+                    "/Width $imgW /Height $imgH " +
+                    "/ColorSpace /DeviceRGB /BitsPerComponent 8 " +
+                    "/Filter /DCTDecode /Length ${jpegBytes.size} >>\nstream\n"
+            )
+            counting.write(jpegBytes)
+            writeAscii("\nendstream\nendobj\n")
+
+            offsets[cntObj] = counting.bytesWritten
+            writeAscii("$cntObj 0 obj\n<< /Length ${contentStream.size} >>\nstream\n")
+            counting.write(contentStream)
+            writeAscii("endstream\nendobj\n")
+        }
+
+        val xrefOffset = counting.bytesWritten
+        writeAscii("xref\n0 ${totalObjects + 1}\n")
         writeAscii("0000000000 65535 f \n")
-        for (i in 1..5) {
+        for (i in 1..totalObjects) {
             writeAscii(String.format(Locale.US, "%010d 00000 n \n", offsets[i]))
         }
-        writeAscii("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n$xrefOffset\n%%EOF\n")
+        writeAscii("trailer\n<< /Size ${totalObjects + 1} /Root 1 0 R >>\nstartxref\n$xrefOffset\n%%EOF\n")
+        out.flush()
+    }
 
-        out.write(buffer.toByteArray())
+    private class CountingByteWriter(private val target: OutputStream) {
+        var bytesWritten: Long = 0L
+            private set
+
+        fun write(data: ByteArray) {
+            target.write(data)
+            bytesWritten += data.size.toLong()
+        }
     }
 
     private data class PdfPlacement(

@@ -284,6 +284,129 @@ object ExportManager {
         }
     }
 
+    suspend fun saveMultiPdfToDownloads(
+        context: Context,
+        uris: List<Uri>,
+        prefix: String,
+        quality: Int,
+        pageSize: PdfPageSize,
+        flattenColorArgb: Int
+    ): ExportedItem = withContext(Dispatchers.IO) {
+        val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val baseName = prefix.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "pixelia" }
+        val fileName = "${baseName}_${uris.size}p_$timeStamp.pdf"
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+            put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+            put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/MiniPixelia")
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw IllegalStateException("No se pudo crear el archivo PDF en Descargas")
+        val counting = CountingOutputStream()
+        try {
+            resolver.openOutputStream(uri)?.use { out ->
+                val tee = TeeOutputStream(out, counting)
+                CustomImageEncoders.encodeMultiPagePdf(
+                    pageCount = uris.size,
+                    quality = quality,
+                    pageSize = pageSize,
+                    flattenColorArgb = flattenColorArgb,
+                    pageProvider = { idx ->
+                        ImageDecoderUtil.loadFromUri(context, uris[idx]).bitmap
+                    },
+                    recycleAfterWrite = true,
+                    out = tee
+                )
+            } ?: throw IllegalStateException("No se pudo escribir el archivo PDF")
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        } catch (t: Throwable) {
+            try { resolver.delete(uri, null, null) } catch (_: Throwable) {}
+            throw t
+        }
+        ExportedItem(
+            uri = uri,
+            displayName = fileName,
+            formatLabel = "PDF",
+            width = 0,
+            height = 0,
+            fileSizeBytes = counting.count
+        )
+    }
+
+    suspend fun saveMultiPdfToUri(
+        context: Context,
+        uris: List<Uri>,
+        targetUri: Uri,
+        displayName: String,
+        quality: Int,
+        pageSize: PdfPageSize,
+        flattenColorArgb: Int
+    ): ExportedItem = withContext(Dispatchers.IO) {
+        val counting = CountingOutputStream()
+        context.contentResolver.openOutputStream(targetUri)?.use { out ->
+            val tee = TeeOutputStream(out, counting)
+            CustomImageEncoders.encodeMultiPagePdf(
+                pageCount = uris.size,
+                quality = quality,
+                pageSize = pageSize,
+                flattenColorArgb = flattenColorArgb,
+                pageProvider = { idx ->
+                    ImageDecoderUtil.loadFromUri(context, uris[idx]).bitmap
+                },
+                recycleAfterWrite = true,
+                out = tee
+            )
+        } ?: throw IllegalStateException("No se pudo escribir el archivo PDF")
+        ExportedItem(
+            uri = targetUri,
+            displayName = displayName,
+            formatLabel = "PDF",
+            width = 0,
+            height = 0,
+            fileSizeBytes = counting.count
+        )
+    }
+
+    suspend fun prepareMultiPdfShareIntent(
+        context: Context,
+        uris: List<Uri>,
+        prefix: String,
+        quality: Int,
+        pageSize: PdfPageSize,
+        flattenColorArgb: Int
+    ): Intent = withContext(Dispatchers.IO) {
+        val exportsDir = File(context.cacheDir, "exports").apply { mkdirs() }
+        val baseName = prefix.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "pixelia" }
+        val file = File(exportsDir, "${baseName}_${System.currentTimeMillis()}.pdf")
+        FileOutputStream(file).use { out ->
+            CustomImageEncoders.encodeMultiPagePdf(
+                pageCount = uris.size,
+                quality = quality,
+                pageSize = pageSize,
+                flattenColorArgb = flattenColorArgb,
+                pageProvider = { idx ->
+                    ImageDecoderUtil.loadFromUri(context, uris[idx]).bitmap
+                },
+                recycleAfterWrite = true,
+                out = out
+            )
+        }
+        val shareUri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+        Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, shareUri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
     fun suggestFileName(originalName: String, format: OutputFormat): String {
         val stem = originalName.substringBeforeLast('.').ifBlank { "pixelia" }
         return "${stem}_pixelia.${format.extension}"

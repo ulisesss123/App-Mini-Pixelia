@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.EditorScreen
 import com.example.ui.HomeScreen
+import com.example.ui.MultiPdfScreen
 import com.example.ui.theme.ElevatedCard
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PixeliaTheme
@@ -79,20 +80,53 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
-        val uri: Uri? = when (intent.action) {
-            Intent.ACTION_VIEW, Intent.ACTION_EDIT -> intent.data
+        when (intent.action) {
+            Intent.ACTION_VIEW, Intent.ACTION_EDIT -> {
+                val uri = intent.data ?: extractSingleUriFromClipData(intent)
+                if (uri != null) {
+                    viewModel.openUri(uri)
+                }
+            }
             Intent.ACTION_SEND -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val streamUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
                 } else {
                     @Suppress("DEPRECATION")
                     intent.getParcelableExtra(Intent.EXTRA_STREAM)
                 }
+                val uri = streamUri ?: extractSingleUriFromClipData(intent)
+                if (uri != null) {
+                    viewModel.openUri(uri)
+                }
             }
-            else -> null
+            Intent.ACTION_SEND_MULTIPLE -> {
+                val streamUris: List<Uri> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+                }
+                val uris = if (streamUris.isNotEmpty()) streamUris else extractMultipleUrisFromClipData(intent)
+                if (uris.size == 1) {
+                    viewModel.openUri(uris.first())
+                } else if (uris.size > 1) {
+                    viewModel.openMultiPdfScreen(uris)
+                }
+            }
         }
-        if (uri != null) {
-            viewModel.openUri(uri)
+    }
+
+    private fun extractSingleUriFromClipData(intent: Intent): Uri? {
+        val clip = intent.clipData ?: return null
+        return if (clip.itemCount > 0) clip.getItemAt(0).uri else null
+    }
+
+    private fun extractMultipleUrisFromClipData(intent: Intent): List<Uri> {
+        val clip = intent.clipData ?: return emptyList()
+        return buildList {
+            for (i in 0 until clip.itemCount) {
+                clip.getItemAt(i).uri?.let(::add)
+            }
         }
     }
 }
@@ -147,6 +181,38 @@ fun PixeliaApp(viewModel: EditorViewModel) {
         if (uri != null) viewModel.exportToUri(uri)
     }
 
+    // Zero-permission multi-image Photo Picker (for Multi-Page PDF)
+    val pickMultiplePhotosLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 50)
+    ) { uris ->
+        if (uris.isNotEmpty()) viewModel.addMultiPdfUris(uris)
+    }
+
+    // Zero-permission SAF multi-document picker (for Multi-Page PDF including TIFF/BMP/DNG/etc.)
+    val openMultipleDocumentsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            uris.forEach { uri ->
+                try {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                } catch (_: Throwable) {
+                }
+            }
+            viewModel.addMultiPdfUris(uris)
+        }
+    }
+
+    // SAF Create Multi-Page PDF Document
+    val createMultiPdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) viewModel.exportMultiPdfToUri(uri)
+    }
+
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
@@ -167,6 +233,9 @@ fun PixeliaApp(viewModel: EditorViewModel) {
                 }
                 is UiEvent.LaunchSavePdfAs -> {
                     createPdfLauncher.launch(event.suggestedName)
+                }
+                is UiEvent.LaunchSaveMultiPdfAs -> {
+                    createMultiPdfLauncher.launch(event.suggestedName)
                 }
             }
         }
@@ -206,6 +275,9 @@ fun PixeliaApp(viewModel: EditorViewModel) {
                         },
                         onOpenSample = { tool ->
                             viewModel.openStudioSample(tool)
+                        },
+                        onOpenMultiPdf = {
+                            viewModel.openMultiPdfScreen()
                         }
                     )
 
@@ -213,6 +285,32 @@ fun PixeliaApp(viewModel: EditorViewModel) {
                         state = state,
                         viewModel = viewModel,
                         onBack = viewModel::navigateHome
+                    )
+
+                    AppScreen.MULTI_PDF -> MultiPdfScreen(
+                        state = state,
+                        onBack = viewModel::navigateHome,
+                        onAddFromGallery = {
+                            pickMultiplePhotosLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        onAddFromFiles = {
+                            openMultipleDocumentsLauncher.launch(arrayOf("image/*"))
+                        },
+                        onMovePage = viewModel::moveMultiPdfPage,
+                        onRemovePage = viewModel::removeMultiPdfPage,
+                        onClearAll = viewModel::clearMultiPdfPages,
+                        onOpenPageInEditor = { item ->
+                            viewModel.openUri(item.uri)
+                        },
+                        onPageSizeChange = viewModel::updateMultiPdfPageSize,
+                        onQualityChange = viewModel::updateMultiPdfQuality,
+                        onFlattenColorChange = viewModel::updateMultiPdfFlattenColor,
+                        onFileNameChange = viewModel::updateMultiPdfFileName,
+                        onSavePdf = viewModel::exportMultiPdfToDownloads,
+                        onSavePdfAs = viewModel::requestSaveMultiPdfAs,
+                        onSharePdf = viewModel::shareMultiPdf
                     )
                 }
             }

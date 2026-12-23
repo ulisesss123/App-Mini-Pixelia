@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -75,6 +76,7 @@ fun ExportPanel(
     onPdfPageSizeChange: (PdfPageSize) -> Unit = {},
     onFlattenColorChange: (Long) -> Unit,
     onFixExtension: () -> Unit = {},
+    onOpenMultiPdf: () -> Unit = {},
     onSaveGallery: () -> Unit,
     onSaveAs: () -> Unit,
     onShare: () -> Unit
@@ -334,6 +336,30 @@ fun ExportPanel(
                             selectedBorderColor = StudioCyan
                         ),
                         modifier = Modifier.testTag("pdf_page_${sizeOption.name.lowercase()}")
+                    )
+                }
+            }
+            if (state.metadata?.sourceUri != null) {
+                OutlinedButton(
+                    onClick = onOpenMultiPdf,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("export_add_more_pdf_btn"),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, StudioCyan.copy(alpha = 0.45f))
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AddPhotoAlternate,
+                        contentDescription = null,
+                        tint = StudioCyan,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Añadir más imágenes al PDF",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = StudioCyan
                     )
                 }
             }

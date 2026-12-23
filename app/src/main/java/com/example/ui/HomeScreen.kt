@@ -38,8 +38,10 @@ import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -47,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -94,14 +97,30 @@ private data class QuickToolItem(
 fun HomeScreen(
     onPickPhoto: (EditorTool?) -> Unit,
     onBrowseFiles: (EditorTool?) -> Unit,
-    onOpenSample: (EditorTool) -> Unit
+    onOpenSample: (EditorTool) -> Unit,
+    onOpenMultiPdf: () -> Unit = {}
 ) {
     var visible by remember { mutableStateOf(false) }
+    var showConvertDialog by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
+
+    if (showConvertDialog) {
+        ConvertModeDialog(
+            onDismiss = { showConvertDialog = false },
+            onSingleImage = {
+                showConvertDialog = false
+                onPickPhoto(EditorTool.EXPORT)
+            },
+            onMultipleToPdf = {
+                showConvertDialog = false
+                onOpenMultiPdf()
+            }
+        )
+    }
 
     val quickTools = remember {
         listOf(
-            QuickToolItem("Convertir", "JPG, PNG, WEBP, BMP, TIFF", Icons.Rounded.SwapHoriz, StudioCyan, EditorTool.EXPORT, "quick_convert_card"),
+            QuickToolItem("Convertir", "JPG, PNG, WEBP, PDF…", Icons.Rounded.SwapHoriz, StudioCyan, EditorTool.EXPORT, "quick_convert_card"),
             QuickToolItem("Quitar fondo", "Auto IA y varita mágica", Icons.Rounded.AutoFixHigh, StudioTeal, EditorTool.CUTOUT, "quick_cutout_card"),
             QuickToolItem("Comprimir", "Reduce peso al instante", Icons.Rounded.Compress, StudioAmber, EditorTool.EXPORT, "quick_compress_card"),
             QuickToolItem("Recortar", "Ratios, giro y volteo", Icons.Rounded.Crop, StudioRose, EditorTool.CROP, "quick_crop_card"),
@@ -165,7 +184,13 @@ fun HomeScreen(
                     QuickToolsGrid(
                         tools = quickTools,
                         columns = 2,
-                        onPickPhoto = onPickPhoto,
+                        onToolClick = { item ->
+                            if (item.testTag == "quick_convert_card") {
+                                showConvertDialog = true
+                            } else {
+                                onPickPhoto(item.tool)
+                            }
+                        },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -179,7 +204,13 @@ fun HomeScreen(
                 QuickToolsGrid(
                     tools = quickTools,
                     columns = if (isMedium) 3 else 2,
-                    onPickPhoto = onPickPhoto,
+                    onToolClick = { item ->
+                        if (item.testTag == "quick_convert_card") {
+                            showConvertDialog = true
+                        } else {
+                            onPickPhoto(item.tool)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 HomeSampleCard(onOpenSample = { onOpenSample(EditorTool.FILTERS) })
@@ -355,7 +386,7 @@ private fun HomeHeroCard(
 private fun QuickToolsGrid(
     tools: List<QuickToolItem>,
     columns: Int,
-    onPickPhoto: (EditorTool?) -> Unit,
+    onToolClick: (QuickToolItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val rows = remember(tools, columns) { tools.chunked(columns) }
@@ -382,12 +413,112 @@ private fun QuickToolsGrid(
                         modifier = Modifier
                             .weight(1f)
                             .let { m -> if (item.testTag != null) m.testTag(item.testTag) else m },
-                        onClick = { onPickPhoto(item.tool) }
+                        onClick = { onToolClick(item) }
                     )
                 }
                 repeat((columns - rowItems.size).coerceAtLeast(0)) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConvertModeDialog(
+    onDismiss: () -> Unit,
+    onSingleImage: () -> Unit,
+    onMultipleToPdf: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = ElevatedCard,
+        title = {
+            Text(
+                text = "¿Qué deseas convertir?",
+                color = TextPrimary
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ConvertOptionRow(
+                    title = "Solo una imagen",
+                    subtitle = "Convierte a JPG, PNG, WEBP, BMP, TIFF, ICO, PDF o SVG",
+                    icon = Icons.Rounded.SwapHoriz,
+                    accent = StudioCyan,
+                    testTag = "convert_single_option",
+                    onClick = onSingleImage
+                )
+                ConvertOptionRow(
+                    title = "Varias imágenes a PDF",
+                    subtitle = "Selecciona varias fotos, ordénalas y crea un solo documento PDF",
+                    icon = Icons.Rounded.PictureAsPdf,
+                    accent = StudioAmber,
+                    testTag = "convert_multi_pdf_option",
+                    onClick = onMultipleToPdf
+                )
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancelar", color = TextSecondary)
+            }
+        }
+    )
+}
+
+@Composable
+private fun ConvertOptionRow(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    accent: Color,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .testTag(testTag),
+        shape = RoundedCornerShape(14.dp),
+        color = ObsidianBg,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = accent.copy(alpha = 0.16f),
+                modifier = Modifier.size(40.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = TextPrimary
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
             }
         }
     }
