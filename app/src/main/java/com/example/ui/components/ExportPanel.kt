@@ -47,9 +47,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.engine.ImageDecoderUtil
 import com.example.model.OutputFormat
 import com.example.model.PdfPageSize
@@ -117,7 +119,11 @@ fun ExportPanel(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Renombrado (.${mismatch.declaredExtension}) · Real: ${mismatch.actualFormat}",
+                        text = stringResource(
+                            R.string.export_mismatch_label,
+                            mismatch.declaredExtension,
+                            mismatch.actualFormat
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextPrimary,
                         modifier = Modifier.weight(1f)
@@ -134,7 +140,7 @@ fun ExportPanel(
                             .height(48.dp)
                             .testTag("export_fix_extension_button")
                     ) {
-                        Text("Corregir", style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(R.string.action_fix), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -184,7 +190,7 @@ fun ExportPanel(
                         )
                         if (state.isEstimatingSize) {
                             Text(
-                                text = "Calculando…",
+                                text = stringResource(R.string.export_estimating),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
@@ -270,7 +276,7 @@ fun ExportPanel(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Calidad", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(stringResource(R.string.export_quality_short), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 Slider(
                     value = cfg.quality.toFloat(),
                     onValueChange = { onQualityChange(it.roundToInt()) },
@@ -300,7 +306,12 @@ fun ExportPanel(
                 FilterChip(
                     selected = selected,
                     onClick = { onResizeChange(preset) },
-                    label = { Text(preset.label, style = MaterialTheme.typography.labelMedium) },
+                    label = {
+                        Text(
+                            preset.label ?: stringResource(preset.labelResId!!),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = StudioTeal.copy(alpha = 0.2f),
                         selectedLabelColor = StudioTeal
@@ -316,13 +327,13 @@ fun ExportPanel(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Página", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(stringResource(R.string.export_page_label), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 PdfPageSize.entries.forEach { sizeOption ->
                     val selected = cfg.pdfPageSize == sizeOption
                     FilterChip(
                         selected = selected,
                         onClick = { onPdfPageSizeChange(sizeOption) },
-                        label = { Text(sizeOption.label, style = MaterialTheme.typography.labelMedium) },
+                        label = { Text(stringResource(sizeOption.labelResId), style = MaterialTheme.typography.labelMedium) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = StudioCyan.copy(alpha = 0.22f),
                             selectedLabelColor = StudioCyan,
@@ -357,7 +368,7 @@ fun ExportPanel(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Añadir más imágenes al PDF",
+                        text = stringResource(R.string.export_add_more_pdf),
                         style = MaterialTheme.typography.labelLarge,
                         color = StudioCyan
                     )
@@ -372,7 +383,11 @@ fun ExportPanel(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Fondo ${cfg.format.displayName}:", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(
+                    stringResource(R.string.export_bg_format, cfg.format.displayName),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
                 StudioSwatches.flattenColors.forEach { argb ->
                     val selected = cfg.flattenColorArgb == argb
                     Box(
@@ -418,7 +433,8 @@ fun ExportPanel(
                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (cfg.format == OutputFormat.PDF) "Guardar PDF" else "Guardar",
+                        text = if (cfg.format == OutputFormat.PDF) stringResource(R.string.export_save_pdf)
+                        else stringResource(R.string.action_save),
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1
                     )
@@ -437,7 +453,7 @@ fun ExportPanel(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
                 contentPadding = PaddingValues(horizontal = 8.dp)
             ) {
-                Icon(Icons.Rounded.FolderOpen, contentDescription = "Guardar como…", modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.FolderOpen, contentDescription = stringResource(R.string.action_save_as), modifier = Modifier.size(18.dp))
             }
 
             OutlinedButton(
@@ -454,7 +470,7 @@ fun ExportPanel(
             ) {
                 Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Compartir", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                Text(stringResource(R.string.action_share), style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
     }

@@ -223,7 +223,9 @@ fun PixeliaApp(viewModel: EditorViewModel) {
                     )
                 }
                 is UiEvent.LaunchShare -> {
-                    context.startActivity(Intent.createChooser(event.intent, "Compartir archivo"))
+                    context.startActivity(
+                        Intent.createChooser(event.intent, context.getString(R.string.action_share_file))
+                    )
                 }
                 is UiEvent.LaunchSaveAs -> {
                     createDocumentLauncher.launch(event.suggestedName)
@@ -329,7 +331,7 @@ fun PixeliaApp(viewModel: EditorViewModel) {
                     ) {
                         CircularProgressIndicator(color = StudioCyan)
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text(text = "Abriendo imagen…", color = TextPrimary)
+                        Text(text = context.getString(R.string.action_opening_image), color = TextPrimary)
                     }
                 }
             }

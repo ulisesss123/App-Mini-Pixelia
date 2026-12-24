@@ -2,6 +2,7 @@ package com.example.engine
 
 import android.content.ContentResolver
 import android.content.Context
+import com.example.R
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
@@ -43,7 +44,7 @@ object ImageDecoderUtil {
 
         val bitmap = decodeWithImageDecoder(resolver, uri)
             ?: decodeWithBitmapFactory(resolver, uri)
-            ?: throw IllegalArgumentException("Formato de imagen no compatible")
+            ?: throw IllegalArgumentException(context.getString(R.string.err_unsupported_image_format))
 
         val mutableArgb = ensureSoftwareArgb8888(bitmap)
         if (mutableArgb !== bitmap && !bitmap.isRecycled) {
@@ -73,7 +74,7 @@ object ImageDecoderUtil {
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
         val raw = BitmapFactory.decodeResource(context.resources, drawableResId, decodeOpts)
-            ?: throw IllegalStateException("No se pudo cargar la imagen de muestra")
+            ?: throw IllegalStateException(context.getString(R.string.err_sample_load))
         val bitmap = ensureSoftwareArgb8888(downscaleIfNeeded(raw, MAX_WORKING_DIMENSION))
         if (bitmap !== raw && !raw.isRecycled) raw.recycle()
 

@@ -1,19 +1,21 @@
 package com.example.model
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
+import com.example.R
 import java.util.UUID
 
-enum class EditorTool(val labelRes: String) {
-    CROP("Recortar"),
-    CANVAS("Lienzo"),
-    FILTERS("Filtros"),
-    ADJUST("Ajustes"),
-    CUTOUT("Fondo"),
-    TEXT("Texto"),
-    DRAW("Dibujar"),
-    VECTOR("Vector"),
-    EXPORT("Exportar")
+enum class EditorTool(@StringRes val labelResId: Int) {
+    CROP(R.string.tool_crop),
+    CANVAS(R.string.tool_canvas),
+    FILTERS(R.string.tool_filters),
+    ADJUST(R.string.tool_adjust),
+    CUTOUT(R.string.tool_cutout),
+    TEXT(R.string.tool_text),
+    DRAW(R.string.tool_draw),
+    VECTOR(R.string.tool_vector),
+    EXPORT(R.string.tool_export)
 }
 
 enum class OutputFormat(
@@ -22,61 +24,70 @@ enum class OutputFormat(
     val mimeType: String,
     val supportsQuality: Boolean,
     val supportsTransparency: Boolean,
-    val description: String
+    @StringRes val descriptionResId: Int
 ) {
-    JPEG("JPEG", "jpg", "image/jpeg", true, false, "Ligero y universal para fotos"),
-    PNG("PNG", "png", "image/png", false, true, "Sin pérdida, conserva transparencias"),
-    WEBP_LOSSY("WEBP", "webp", "image/webp", true, true, "Alta compresión moderna web"),
-    WEBP_LOSSLESS("WEBP HD", "webp", "image/webp", false, true, "WebP sin pérdida y alfa"),
-    BMP("BMP", "bmp", "image/bmp", false, true, "Mapa de bits sin compresión"),
-    TIFF("TIFF", "tiff", "image/tiff", false, true, "Estándar de impresión y archivo"),
-    ICO("ICO", "ico", "image/x-icon", false, true, "Icono compatible Windows (≤256px)"),
-    PDF("PDF", "pdf", "application/pdf", true, false, "Documento PDF listo para imprimir o compartir")
+    JPEG("JPEG", "jpg", "image/jpeg", true, false, R.string.format_jpeg_desc),
+    PNG("PNG", "png", "image/png", false, true, R.string.format_png_desc),
+    WEBP_LOSSY("WEBP", "webp", "image/webp", true, true, R.string.format_webp_lossy_desc),
+    WEBP_LOSSLESS("WEBP HD", "webp", "image/webp", false, true, R.string.format_webp_lossless_desc),
+    BMP("BMP", "bmp", "image/bmp", false, true, R.string.format_bmp_desc),
+    TIFF("TIFF", "tiff", "image/tiff", false, true, R.string.format_tiff_desc),
+    ICO("ICO", "ico", "image/x-icon", false, true, R.string.format_ico_desc),
+    PDF("PDF", "pdf", "application/pdf", true, false, R.string.format_pdf_desc)
 }
 
-enum class PdfPageSize(val label: String) {
-    FIT("Ajustar"),
-    A4("A4"),
-    LETTER("Carta")
+enum class PdfPageSize(@StringRes val labelResId: Int) {
+    FIT(R.string.pdf_page_fit),
+    A4(R.string.pdf_page_a4),
+    LETTER(R.string.pdf_page_letter)
 }
 
-enum class ResizePreset(val label: String, val maxDimension: Int?, val scaleFactor: Float?) {
-    ORIGINAL("Original", null, 1f),
-    P75("75%", null, 0.75f),
-    P50("50%", null, 0.50f),
-    P25("25%", null, 0.25f),
-    HD_1920("1920px", 1920, null),
-    WEB_1080("1080px", 1080, null),
-    MINI_720("720px", 720, null)
+enum class ResizePreset(
+    val label: String?,
+    @StringRes val labelResId: Int?,
+    val maxDimension: Int?,
+    val scaleFactor: Float?
+) {
+    ORIGINAL(null, R.string.filter_original, null, 1f),
+    P75("75%", null, null, 0.75f),
+    P50("50%", null, null, 0.50f),
+    P25("25%", null, null, 0.25f),
+    HD_1920("1920px", null, 1920, null),
+    WEB_1080("1080px", null, 1080, null),
+    MINI_720("720px", null, 720, null)
 }
 
-enum class FilterPreset(val label: String) {
-    ORIGINAL("Original"),
-    DOCUMENT("Documento"),
-    DOC_COLOR("Doc Color"),
-    CLEAR_HD("Nítido"),
-    VIVID("Vívido"),
-    CINEMA("Cine"),
-    SOFT("Suave"),
-    MATTE("Mate"),
-    NOIR("Noir"),
-    SEPIA("Sepia"),
-    COOL("Frío"),
-    WARM("Cálido"),
-    VINTAGE("Vintage"),
-    DRAMA("Drama"),
-    FADE("Fade"),
-    CYBER("Cyber")
+enum class FilterPreset(@StringRes val labelResId: Int) {
+    ORIGINAL(R.string.filter_original),
+    DOCUMENT(R.string.filter_document),
+    DOC_COLOR(R.string.filter_doc_color),
+    CLEAR_HD(R.string.filter_clear_hd),
+    VIVID(R.string.filter_vivid),
+    CINEMA(R.string.filter_cinema),
+    SOFT(R.string.filter_soft),
+    MATTE(R.string.filter_matte),
+    NOIR(R.string.filter_noir),
+    SEPIA(R.string.filter_sepia),
+    COOL(R.string.filter_cool),
+    WARM(R.string.filter_warm),
+    VINTAGE(R.string.filter_vintage),
+    DRAMA(R.string.filter_drama),
+    FADE(R.string.filter_fade),
+    CYBER(R.string.filter_cyber)
 }
 
-enum class AspectRatioPreset(val label: String, val ratio: Float?) {
-    FREE("Libre", null),
-    SQUARE("1:1", 1f),
-    PORTRAIT_4_5("4:5", 4f / 5f),
-    CLASSIC_4_3("4:3", 4f / 3f),
-    WIDE_16_9("16:9", 16f / 9f),
-    STORY_9_16("9:16", 9f / 16f),
-    PHOTO_3_2("3:2", 3f / 2f)
+enum class AspectRatioPreset(
+    val label: String?,
+    @StringRes val labelResId: Int?,
+    val ratio: Float?
+) {
+    FREE(null, R.string.aspect_free, null),
+    SQUARE("1:1", null, 1f),
+    PORTRAIT_4_5("4:5", null, 4f / 5f),
+    CLASSIC_4_3("4:3", null, 4f / 3f),
+    WIDE_16_9("16:9", null, 16f / 9f),
+    STORY_9_16("9:16", null, 9f / 16f),
+    PHOTO_3_2("3:2", null, 3f / 2f)
 }
 
 data class ColorAdjustments(
@@ -118,29 +129,29 @@ data class TransformState(
     val aspectPreset: AspectRatioPreset = AspectRatioPreset.FREE
 )
 
-enum class TextFontOption(val label: String) {
-    SPACE_GROTESK("Grotesk"),
-    INTER("Clean"),
-    PLAYFAIR("Editorial"),
-    JETBRAINS("Mono"),
-    PACIFICO("Script")
+enum class TextFontOption(@StringRes val labelResId: Int) {
+    SPACE_GROTESK(R.string.text_font_grotesk),
+    INTER(R.string.text_font_clean),
+    PLAYFAIR(R.string.text_font_editorial),
+    JETBRAINS(R.string.text_font_mono),
+    PACIFICO(R.string.text_font_script)
 }
 
-enum class TextBgStyle(val label: String) {
-    NONE("Sin fondo"),
-    SOLID("Sólido"),
-    TRANSLUCENT("Cristal")
+enum class TextBgStyle(@StringRes val labelResId: Int) {
+    NONE(R.string.text_bg_none),
+    SOLID(R.string.text_bg_solid),
+    TRANSLUCENT(R.string.text_bg_glass)
 }
 
-enum class TextAlignOption(val label: String) {
-    LEFT("Izq"),
-    CENTER("Centro"),
-    RIGHT("Der")
+enum class TextAlignOption(@StringRes val labelResId: Int) {
+    LEFT(R.string.text_align_left),
+    CENTER(R.string.text_align_center),
+    RIGHT(R.string.text_align_right)
 }
 
 data class TextLayer(
     val id: String = UUID.randomUUID().toString(),
-    val text: String = "Nuevo texto",
+    val text: String = "",
     val normX: Float = 0.5f, // 0..1 relative to canvas
     val normY: Float = 0.5f, // 0..1 relative to canvas
     val scale: Float = 1f,
@@ -155,11 +166,11 @@ data class TextLayer(
     val fontSizeSp: Float = 26f
 )
 
-enum class BrushType(val label: String) {
-    PEN("Pluma"),
-    HIGHLIGHTER("Resaltador"),
-    NEON("Neón"),
-    ERASER("Borrador")
+enum class BrushType(@StringRes val labelResId: Int) {
+    PEN(R.string.brush_pen),
+    HIGHLIGHTER(R.string.brush_highlighter),
+    NEON(R.string.brush_neon),
+    ERASER(R.string.brush_eraser)
 }
 
 data class NormPoint(val x: Float, val y: Float, val pressure: Float = 1f)
@@ -173,19 +184,19 @@ data class DrawStroke(
     val brushType: BrushType = BrushType.PEN
 )
 
-enum class CutoutToolMode(val label: String) {
-    WAND("Varita"),
-    ERASE("Borrar"),
-    RESTORE("Restaurar")
+enum class CutoutToolMode(@StringRes val labelResId: Int) {
+    WAND(R.string.cutout_magic_wand),
+    ERASE(R.string.cutout_erase),
+    RESTORE(R.string.cutout_restore)
 }
 
-enum class CutoutBackdrop(val label: String, val colorArgb: Long?) {
-    TRANSPARENT("Transparente", null),
-    WHITE("Blanco", 0xFFFFFFFFL),
-    BLACK("Negro", 0xFF0A0B0EL),
-    CYAN("Cian", 0xFF0E7490L),
-    CORAL("Coral", 0xFFEA580CL),
-    GRADIENT_STUDIO("Estudio", -1L)
+enum class CutoutBackdrop(@StringRes val labelResId: Int, val colorArgb: Long?) {
+    TRANSPARENT(R.string.backdrop_transparent, null),
+    WHITE(R.string.backdrop_white, 0xFFFFFFFFL),
+    BLACK(R.string.backdrop_black, 0xFF0A0B0EL),
+    CYAN(R.string.backdrop_cyan, 0xFF0E7490L),
+    CORAL(R.string.backdrop_coral, 0xFFEA580CL),
+    GRADIENT_STUDIO(R.string.backdrop_studio, -1L)
 }
 
 data class ExtensionMismatch(
@@ -228,23 +239,29 @@ data class ExportedItem(
     val timestampMillis: Long = System.currentTimeMillis()
 )
 
-enum class SocialRatioPreset(val label: String, val ratio: Float?, val platformHint: String) {
-    ORIGINAL("Original", null, "Actual"),
-    IG_SQUARE("1:1", 1f, "IG Post"),
-    IG_PORTRAIT("4:5", 4f / 5f, "IG Feed"),
-    STORY_TIKTOK("9:16", 9f / 16f, "TikTok/Reels"),
-    FB_YOUTUBE("16:9", 16f / 9f, "YouTube/FB"),
-    FB_COVER("Portada", 820f / 312f, "FB Cover"),
-    PINTEREST("2:3", 2f / 3f, "Pinterest"),
-    PHOTO_3_4("3:4", 3f / 4f, "Retrato"),
-    CLASSIC_4_3("4:3", 4f / 3f, "Clásico")
+enum class SocialRatioPreset(
+    val label: String?,
+    @StringRes val labelResId: Int?,
+    val ratio: Float?,
+    val platformHint: String?,
+    @StringRes val platformHintResId: Int?
+) {
+    ORIGINAL(null, R.string.canvas_ratio_original, null, null, R.string.canvas_hint_current),
+    IG_SQUARE("1:1", null, 1f, "IG Post", null),
+    IG_PORTRAIT("4:5", null, 4f / 5f, "IG Feed", null),
+    STORY_TIKTOK("9:16", null, 9f / 16f, "TikTok/Reels", null),
+    FB_YOUTUBE("16:9", null, 16f / 9f, "YouTube/FB", null),
+    FB_COVER(null, R.string.canvas_ratio_cover, 820f / 312f, "FB Cover", null),
+    PINTEREST("2:3", null, 2f / 3f, "Pinterest", null),
+    PHOTO_3_4("3:4", null, 3f / 4f, null, R.string.canvas_hint_portrait),
+    CLASSIC_4_3("4:3", null, 4f / 3f, null, R.string.canvas_hint_classic)
 }
 
-enum class CanvasFillMode(val label: String) {
-    BLUR("Difuminado"),
-    COLOR("Color"),
-    GRADIENT("Degradado"),
-    TRANSPARENT("Transp.")
+enum class CanvasFillMode(@StringRes val labelResId: Int) {
+    BLUR(R.string.canvas_fill_blur),
+    COLOR(R.string.canvas_fill_color),
+    GRADIENT(R.string.canvas_fill_gradient),
+    TRANSPARENT(R.string.canvas_fill_transparent)
 }
 
 data class CanvasFitState(
@@ -309,12 +326,12 @@ object StudioSwatches {
         0xFFEA580CL
     )
 
-    val canvasGradients: List<Pair<String, IntArray>> = listOf(
-        "Atardecer" to intArrayOf(0xFFF97316.toInt(), 0xFFEC4899.toInt(), 0xFF6366F1.toInt()),
-        "Océano" to intArrayOf(0xFF0F172A.toInt(), 0xFF0284C7.toInt(), 0xFF2DD4BF.toInt()),
-        "Aurora" to intArrayOf(0xFF1E1B4B.toInt(), 0xFF7C3AED.toInt(), 0xFF14B8A6.toInt()),
-        "Studio" to intArrayOf(0xFF0E1015.toInt(), 0xFF1E293B.toInt(), 0xFF334155.toInt()),
-        "Durazno" to intArrayOf(0xFFFDE68A.toInt(), 0xFFFDBA74.toInt(), 0xFFFDA4AFL.toInt()),
-        "Menta" to intArrayOf(0xFFD1FAE5.toInt(), 0xFFA5F3FC.toInt(), 0xFFC7D2FE.toInt())
+    val canvasGradients: List<Pair<Int, IntArray>> = listOf(
+        R.string.gradient_sunset to intArrayOf(0xFFF97316.toInt(), 0xFFEC4899.toInt(), 0xFF6366F1.toInt()),
+        R.string.gradient_ocean to intArrayOf(0xFF0F172A.toInt(), 0xFF0284C7.toInt(), 0xFF2DD4BF.toInt()),
+        R.string.gradient_aurora to intArrayOf(0xFF1E1B4B.toInt(), 0xFF7C3AED.toInt(), 0xFF14B8A6.toInt()),
+        R.string.gradient_studio to intArrayOf(0xFF0E1015.toInt(), 0xFF1E293B.toInt(), 0xFF334155.toInt()),
+        R.string.gradient_peach to intArrayOf(0xFFFDE68A.toInt(), 0xFFFDBA74.toInt(), 0xFFFDA4AFL.toInt()),
+        R.string.gradient_mint to intArrayOf(0xFFD1FAE5.toInt(), 0xFFA5F3FC.toInt(), 0xFFC7D2FE.toInt())
     )
 }

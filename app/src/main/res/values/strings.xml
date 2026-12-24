@@ -1,61 +1,291 @@
 <resources>
     <string name="app_name">Mini Pixelia</string>
-    <string name="hero_subtitle">Estudio creativo y conversor multiformato</string>
-    <string name="hero_title">Edita, transforma y exporta sin límites</string>
-    <string name="action_open_photo">Abrir imagen</string>
-    <string name="action_browse_files">Archivos</string>
-    <string name="action_try_sample">Probar con foto de estudio</string>
-    <string name="section_quick_tools">Herramientas rápidas</string>
+    <string name="hero_subtitle">Creative studio &amp; multi-format converter</string>
+    <string name="hero_title">Edit, transform &amp; export without limits</string>
+    <string name="action_open_photo">Open image</string>
+    <string name="action_browse_files">Files</string>
+    <string name="action_try_sample">Try with studio photo</string>
+    <string name="sample_card_subtitle">Ideal for trying filters, cropping &amp; background removal</string>
+    <string name="section_quick_tools">Quick tools</string>
+    <string name="badge_pro">PRO</string>
 
-    <string name="tool_crop">Recortar</string>
-    <string name="tool_filters">Filtros</string>
-    <string name="tool_adjust">Ajustes</string>
-    <string name="tool_cutout">Fondo</string>
-    <string name="tool_text">Texto</string>
-    <string name="tool_draw">Dibujar</string>
-    <string name="tool_export">Exportar</string>
+    <!-- Home quick tools -->
+    <string name="quick_convert_title">Convert</string>
+    <string name="quick_convert_subtitle">JPG, PNG, WEBP, PDF…</string>
+    <string name="quick_cutout_title">Remove BG</string>
+    <string name="quick_cutout_subtitle">Local AI &amp; magic wand</string>
+    <string name="quick_compress_title">Compress</string>
+    <string name="quick_compress_subtitle">Shrink file size instantly</string>
+    <string name="quick_crop_title">Crop</string>
+    <string name="quick_crop_subtitle">Ratios, rotate &amp; flip</string>
+    <string name="quick_filters_title">Filters &amp; color</string>
+    <string name="quick_filters_subtitle">12 looks &amp; fine adjustments</string>
+    <string name="quick_draw_title">Text &amp; draw</string>
+    <string name="quick_draw_subtitle">Layers, neon &amp; brushes</string>
 
-    <string name="action_undo">Deshacer</string>
-    <string name="action_redo">Rehacer</string>
-    <string name="action_compare">Comparar con original</string>
-    <string name="action_back">Volver</string>
-    <string name="action_save">Guardar</string>
-    <string name="action_save_as">Guardar como…</string>
-    <string name="action_share">Compartir</string>
-    <string name="action_apply">Aplicar</string>
-    <string name="action_reset">Restablecer</string>
-    <string name="action_cancel">Cancelar</string>
-    <string name="action_delete">Eliminar</string>
-    <string name="action_duplicate">Duplicar</string>
-    <string name="action_add_text">Añadir texto</string>
-    <string name="action_edit_text">Editar texto</string>
-    <string name="action_clear_draw">Limpiar</string>
+    <!-- Home convert mode dialog -->
+    <string name="convert_dialog_title">What would you like to convert?</string>
+    <string name="convert_single_title">Single image</string>
+    <string name="convert_single_subtitle">Convert to JPG, PNG, WEBP, BMP, TIFF, ICO, PDF or SVG</string>
+    <string name="convert_multi_title">Multiple images to PDF</string>
+    <string name="convert_multi_subtitle">Select multiple photos, reorder them &amp; create a single PDF</string>
 
-    <string name="export_title">Exportar y convertir</string>
-    <string name="export_format">Formato de salida</string>
-    <string name="export_quality">Calidad y compresión</string>
-    <string name="export_resolution">Resolución</string>
-    <string name="export_bg_flatten">Fondo para transparencia</string>
-    <string name="export_size_original">Original</string>
-    <string name="export_size_estimated">Estimado</string>
-    <string name="export_saved_gallery">Guardado en Imágenes/Pixelia</string>
-    <string name="export_saved_file">Archivo guardado correctamente</string>
-    <string name="export_error">No se pudo exportar la imagen</string>
-    <string name="load_error">No se pudo abrir esta imagen o formato</string>
+    <!-- Editor tools -->
+    <string name="tool_crop">Crop</string>
+    <string name="tool_canvas">Canvas</string>
+    <string name="tool_filters">Filters</string>
+    <string name="tool_adjust">Adjust</string>
+    <string name="tool_cutout">BG</string>
+    <string name="tool_text">Text</string>
+    <string name="tool_draw">Draw</string>
+    <string name="tool_vector">Vector</string>
+    <string name="tool_export">Export</string>
 
-    <string name="cutout_auto_subject">Auto IA</string>
-    <string name="cutout_smart_bg">Quitar fondo</string>
-    <string name="cutout_magic_wand">Varita</string>
-    <string name="cutout_erase">Borrar</string>
-    <string name="cutout_restore">Restaurar</string>
-    <string name="cutout_tolerance">Tolerancia</string>
-    <string name="cutout_feather">Suavizado</string>
-    <string name="cutout_brush_size">Grosor</string>
-    <string name="cutout_tip_wand">Toca un color en la imagen para eliminarlo</string>
-    <string name="cutout_tip_brush">Desliza sobre la imagen para perfeccionar bordes</string>
-    <string name="cutout_bg_preview">Vista de fondo</string>
-    <string name="cutout_reset_mask">Restaurar todo</string>
+    <!-- Common actions -->
+    <string name="action_undo">Undo</string>
+    <string name="action_redo">Redo</string>
+    <string name="action_compare">Compare with original</string>
+    <string name="action_back">Back</string>
+    <string name="action_save">Save</string>
+    <string name="action_save_as">Save as…</string>
+    <string name="action_save_short">Save…</string>
+    <string name="action_share">Share</string>
+    <string name="action_apply">Apply</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_done">Done</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="action_add_text">Add text</string>
+    <string name="action_edit_text">Edit text</string>
+    <string name="action_clear_draw">Clear drawing</string>
+    <string name="action_fix">Fix</string>
+    <string name="action_dismiss_notice">Dismiss notice</string>
+    <string name="action_share_file">Share file</string>
+    <string name="action_opening_image">Opening image…</string>
+    <string name="editor_default_title">Editor</string>
+    <string name="badge_original">ORIGINAL</string>
+    <string name="cd_zoom_out">Zoom out</string>
+    <string name="cd_zoom_in">Zoom in</string>
 
-    <string name="cd_app_logo">Logotipo de Mini Pixelia</string>
-    <string name="cd_editor_image">Lienzo de edición de imagen</string>
+    <!-- Exit confirmation dialog -->
+    <string name="exit_dialog_title">Exit without saving?</string>
+    <string name="exit_dialog_message">You have unexported changes on this image. If you leave now, they will be lost.</string>
+    <string name="exit_dialog_keep_editing">Keep editing</string>
+    <string name="exit_dialog_discard">Exit</string>
+
+    <!-- Extension mismatch banner -->
+    <string name="cd_extension_warning">Extension warning</string>
+    <string name="mismatch_banner_title">Wrong extension (.%1$s → %2$s)</string>
+    <string name="mismatch_banner_desc">Actual file format is %1$s. Fix the format to export properly.</string>
+    <string name="export_mismatch_label">Renamed (.%1$s) · Actual: %2$s</string>
+
+    <!-- Crop panel -->
+    <string name="crop_straighten">Straighten</string>
+    <string name="crop_flip_h">Flip H</string>
+    <string name="crop_flip_v">Flip V</string>
+    <string name="aspect_free">Free</string>
+
+    <!-- Filters -->
+    <string name="filter_original">Original</string>
+    <string name="filter_document">Document</string>
+    <string name="filter_doc_color">Doc Color</string>
+    <string name="filter_clear_hd">Crisp</string>
+    <string name="filter_vivid">Vivid</string>
+    <string name="filter_cinema">Cinema</string>
+    <string name="filter_soft">Soft</string>
+    <string name="filter_matte">Matte</string>
+    <string name="filter_noir">Noir</string>
+    <string name="filter_sepia">Sepia</string>
+    <string name="filter_cool">Cool</string>
+    <string name="filter_warm">Warm</string>
+    <string name="filter_vintage">Vintage</string>
+    <string name="filter_drama">Drama</string>
+    <string name="filter_fade">Fade</string>
+    <string name="filter_cyber">Cyber</string>
+
+    <!-- Adjustments -->
+    <string name="adjust_brightness">Brightness</string>
+    <string name="adjust_contrast">Contrast</string>
+    <string name="adjust_saturation">Saturation</string>
+    <string name="adjust_warmth">Warmth</string>
+    <string name="adjust_tint">Tint</string>
+    <string name="adjust_exposure">Exposure</string>
+    <string name="adjust_vignette">Vignette</string>
+    <string name="adjust_sharpness">Sharpness</string>
+
+    <!-- Canvas fit panel -->
+    <string name="canvas_ratio_original">Original</string>
+    <string name="canvas_hint_current">Current</string>
+    <string name="canvas_ratio_cover">Cover</string>
+    <string name="canvas_hint_portrait">Portrait</string>
+    <string name="canvas_hint_classic">Classic</string>
+    <string name="canvas_fill_blur">Blur</string>
+    <string name="canvas_fill_color">Color</string>
+    <string name="canvas_fill_gradient">Gradient</string>
+    <string name="canvas_fill_transparent">Transp.</string>
+    <string name="canvas_transparent_note">Transparent fill will export as PNG to preserve the empty background.</string>
+    <string name="canvas_margin">Margin</string>
+    <string name="canvas_corners">Corners</string>
+    <string name="gradient_sunset">Sunset</string>
+    <string name="gradient_ocean">Ocean</string>
+    <string name="gradient_aurora">Aurora</string>
+    <string name="gradient_studio">Studio</string>
+    <string name="gradient_peach">Peach</string>
+    <string name="gradient_mint">Mint</string>
+
+    <!-- Cutout panel -->
+    <string name="cutout_auto_ai">Auto AI</string>
+    <string name="cutout_by_border">By border</string>
+    <string name="cutout_magic_wand">Wand</string>
+    <string name="cutout_erase">Erase</string>
+    <string name="cutout_restore">Restore</string>
+    <string name="cutout_tolerance">Tolerance</string>
+    <string name="cutout_connected">Connected</string>
+    <string name="cutout_all_color">All matching</string>
+    <string name="cutout_eraser">Eraser</string>
+    <string name="cutout_brush">Brush</string>
+    <string name="cutout_tip_wand">Tap a color in the photo to remove it</string>
+    <string name="cutout_bg_label">BG:</string>
+    <string name="cutout_reset_mask">Restore all</string>
+    <string name="cutout_processing">Processing background…</string>
+    <string name="backdrop_transparent">Transparent</string>
+    <string name="backdrop_white">White</string>
+    <string name="backdrop_black">Black</string>
+    <string name="backdrop_cyan">Cyan</string>
+    <string name="backdrop_coral">Coral</string>
+    <string name="backdrop_studio">Studio</string>
+
+    <!-- Text panel -->
+    <string name="text_font_grotesk">Grotesk</string>
+    <string name="text_font_clean">Clean</string>
+    <string name="text_font_editorial">Editorial</string>
+    <string name="text_font_mono">Mono</string>
+    <string name="text_font_script">Script</string>
+    <string name="text_bg_none">No BG</string>
+    <string name="text_bg_solid">Solid</string>
+    <string name="text_bg_glass">Glass</string>
+    <string name="text_align_left">Left</string>
+    <string name="text_align_center">Center</string>
+    <string name="text_align_right">Right</string>
+    <string name="text_default_layer">New text</string>
+    <string name="text_bold">Bold</string>
+    <string name="text_alignment">Alignment</string>
+    <string name="text_size_short">Size</string>
+    <string name="text_rotation">Angle</string>
+    <string name="text_empty_hint">Tap “Add text” to place titles, labels or watermarks and drag them on the photo.</string>
+    <string name="text_dialog_new_title">New text</string>
+    <string name="text_dialog_placeholder">Type here…</string>
+
+    <!-- Draw panel -->
+    <string name="brush_pen">Pen</string>
+    <string name="brush_highlighter">Marker</string>
+    <string name="brush_neon">Neon</string>
+    <string name="brush_eraser">Eraser</string>
+    <string name="draw_width">Width</string>
+    <string name="draw_opacity_short">Opac.</string>
+
+    <!-- Vector panel -->
+    <string name="vector_banner_title">VECTOR SVG</string>
+    <string name="vector_tracing">Tracing paths…</string>
+    <string name="vector_stats">%1$d paths · %2$d layers</string>
+    <string name="vector_refresh_cd">Refresh vector</string>
+    <string name="vector_mode_color">Color</string>
+    <string name="vector_mode_bw">B/W</string>
+    <string name="vector_mode_line_art">Outline</string>
+    <string name="vector_remove_bg">No BG</string>
+    <string name="vector_colors">Colors</string>
+    <string name="vector_threshold">Threshold</string>
+    <string name="vector_detail">Detail</string>
+    <string name="vector_smooth">Smooth</string>
+    <string name="vector_save_svg">Save SVG</string>
+    <string name="vector_save_svg_as">Save SVG as…</string>
+
+    <!-- Export panel & formats -->
+    <string name="format_jpeg_desc">Light &amp; universal for photos</string>
+    <string name="format_png_desc">Lossless, keeps transparency</string>
+    <string name="format_webp_lossy_desc">High modern web compression</string>
+    <string name="format_webp_lossless_desc">Lossless WebP with alpha</string>
+    <string name="format_bmp_desc">Uncompressed bitmap</string>
+    <string name="format_tiff_desc">Print &amp; archive standard</string>
+    <string name="format_ico_desc">Windows icon (≤256px)</string>
+    <string name="format_pdf_desc">PDF ready to print or share</string>
+    <string name="pdf_page_fit">Fit</string>
+    <string name="pdf_page_a4">A4</string>
+    <string name="pdf_page_letter">Letter</string>
+    <string name="export_estimating">Calculating…</string>
+    <string name="export_quality_short">Quality</string>
+    <string name="export_page_label">Page</string>
+    <string name="export_add_more_pdf">Add more images to PDF</string>
+    <string name="export_bg_format">BG %1$s:</string>
+    <string name="export_save_pdf">Save PDF</string>
+
+    <!-- Multi-PDF screen -->
+    <string name="multi_pdf_title">Images to PDF</string>
+    <string name="multi_pdf_subtitle_empty">Select multiple images</string>
+    <string name="multi_pdf_subtitle_one">1 page · Reorder &amp; export</string>
+    <string name="multi_pdf_subtitle_many">%1$d pages · Reorder &amp; export</string>
+    <string name="multi_pdf_clear_list">Clear list</string>
+    <string name="multi_pdf_add_files">Add from files</string>
+    <string name="multi_pdf_add_gallery">Add from gallery</string>
+    <string name="multi_pdf_empty_title">Create a PDF from multiple images</string>
+    <string name="multi_pdf_empty_desc">Choose as many photos as you want, reorder them &amp; export a single PDF document.</string>
+    <string name="multi_pdf_gallery_btn">Gallery</string>
+    <string name="multi_pdf_remove_page_cd">Remove page %1$d</string>
+    <string name="multi_pdf_move_back_cd">Move page back</string>
+    <string name="multi_pdf_move_forward_cd">Move page forward</string>
+    <string name="multi_pdf_filename_label">PDF name</string>
+    <string name="multi_pdf_page_label">Page:</string>
+    <string name="multi_pdf_bg_png">PNG BG:</string>
+    <string name="multi_pdf_color_white">White</string>
+    <string name="multi_pdf_color_black">Black</string>
+    <string name="multi_pdf_color_gray">Gray</string>
+    <string name="multi_pdf_creating">Creating…</string>
+    <string name="multi_pdf_share_cd">Share PDF</string>
+    <string name="default_multi_pdf_name">pixelia_document</string>
+    <string name="default_image_name">Image</string>
+    <string name="default_sample_display_name">studio_sample.jpg</string>
+    <string name="default_sample_prefix">pixelia_studio</string>
+
+    <!-- ViewModel & Engine messages -->
+    <string name="msg_open_image_error">Could not open image: %1$s</string>
+    <string name="msg_unsupported_format">unsupported format</string>
+    <string name="msg_sample_error">Error loading sample</string>
+    <string name="msg_ext_fixed">Fixed to %1$s (.%2$s), ready to export</string>
+    <string name="msg_ext_detected">Detected as %1$s. Export adjusted to %2$s (.%3$s)</string>
+    <string name="msg_cutout_ai_done">Background removed with local AI</string>
+    <string name="msg_cutout_border_done">Background removed with smart edges</string>
+    <string name="msg_cutout_error">Could not process background</string>
+    <string name="msg_pdf_saved_downloads">PDF saved to Downloads/MiniPixelia (%1$s)</string>
+    <string name="msg_saved_format">Saved (%1$s · %2$s)</string>
+    <string name="msg_save_error">Could not save: %1$s</string>
+    <string name="msg_exported_format">Exported as %1$s · %2$s</string>
+    <string name="msg_save_file_error">Could not save file</string>
+    <string name="msg_share_prep_error">Could not prepare image to share</string>
+    <string name="msg_vectorize_error">Could not vectorize image</string>
+    <string name="msg_svg_saved_downloads">SVG saved to Downloads/MiniPixelia (%1$s)</string>
+    <string name="msg_svg_save_error">Error saving SVG: %1$s</string>
+    <string name="msg_svg_exported">SVG exported (%1$s)</string>
+    <string name="msg_svg_save_failed">Could not save SVG</string>
+    <string name="msg_svg_share_error">Could not share SVG</string>
+    <string name="msg_multi_pdf_saved">PDF (%1$d p.) saved to Downloads/MiniPixelia (%2$s)</string>
+    <string name="msg_multi_pdf_create_error">Could not create PDF: %1$s</string>
+    <string name="msg_multi_pdf_exported">PDF (%1$d p.) exported (%2$s)</string>
+    <string name="msg_multi_pdf_save_error">Could not save PDF: %1$s</string>
+    <string name="msg_multi_pdf_share_error">Could not share PDF: %1$s</string>
+    <string name="msg_generic_error">error</string>
+
+    <string name="err_pdf_create_downloads">Could not create PDF file in Downloads</string>
+    <string name="err_pdf_write">Could not write PDF file</string>
+    <string name="err_gallery_create">Could not create file in gallery</string>
+    <string name="err_stream_open">Could not open output stream</string>
+    <string name="err_location_write">Could not write to selected location</string>
+    <string name="err_svg_create_downloads">Could not create SVG file in Downloads</string>
+    <string name="err_svg_write">Could not write SVG</string>
+    <string name="err_svg_save">Could not save SVG file</string>
+    <string name="err_unsupported_image_format">Unsupported image format</string>
+    <string name="err_sample_load">Could not load sample image</string>
+
+    <string name="cd_app_logo">Mini Pixelia logo</string>
+    <string name="cd_editor_image">Image editing canvas</string>
 </resources>

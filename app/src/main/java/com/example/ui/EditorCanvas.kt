@@ -7,6 +7,8 @@ import android.graphics.RectF
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -916,24 +918,25 @@ fun EditorCanvas(
                     (activeBrushCursor != null || previewKind == CanvasPreviewKind.CUTOUT_BRUSH) -> {
                     val isErase = state.cutoutToolMode == CutoutToolMode.ERASE
                     val pct = (state.cutoutBrushRadiusNorm * 100f).roundToInt()
-                    (if (isErase) StudioRose else StudioEmerald) to "${if (isErase) "Borrador" else "Restaurar"} · $pct%"
+                    val label = stringResource(if (isErase) R.string.cutout_eraser else R.string.cutout_restore)
+                    (if (isErase) StudioRose else StudioEmerald) to "$label · $pct%"
                 }
                 state.activeTool == EditorTool.DRAW &&
                     (activeDrawCursor != null || previewKind == CanvasPreviewKind.DRAW_BRUSH) -> {
                     val wPct = ((state.brushWidthNorm - 0.005f) / (0.055f - 0.005f) * 100f).roundToInt().coerceIn(1, 100)
                     val aPct = (state.brushAlpha * 100f).roundToInt()
                     if (state.brushType == BrushType.ERASER) {
-                        StudioRose to "Borrador · $wPct%"
+                        StudioRose to "${stringResource(R.string.cutout_eraser)} · $wPct%"
                     } else {
-                        Color(state.brushColorArgb.toInt()) to "${state.brushType.label} · $wPct% · $aPct%"
+                        Color(state.brushColorArgb.toInt()) to "${stringResource(state.brushType.labelResId)} · $wPct% · $aPct%"
                     }
                 }
                 state.activeTool == EditorTool.CUTOUT && previewKind == CanvasPreviewKind.CUTOUT_TOLERANCE -> {
-                    StudioTeal to "Tolerancia · ${state.cutoutTolerance.roundToInt()}"
+                    StudioTeal to "${stringResource(R.string.cutout_tolerance)} · ${state.cutoutTolerance.roundToInt()}"
                 }
                 state.activeTool == EditorTool.CROP && previewKind == CanvasPreviewKind.STRAIGHTEN -> {
                     val deg = state.transform.straightenDegrees.roundToInt()
-                    StudioCyan to "Enderezar · ${if (deg > 0) "+" else ""}$deg°"
+                    StudioCyan to "${stringResource(R.string.crop_straighten)} · ${if (deg > 0) "+" else ""}$deg°"
                 }
                 isCropMode && dragHandle != CropHandle.NONE -> {
                     val cw = (rotatedBitmap.width * cropRect.width).roundToInt().coerceAtLeast(1)
@@ -1001,7 +1004,7 @@ fun EditorCanvas(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Remove,
-                            contentDescription = "Alejar",
+                            contentDescription = stringResource(R.string.cd_zoom_out),
                             tint = if (zoomScale > 1.01f) TextPrimary else TextSecondary.copy(alpha = 0.35f),
                             modifier = Modifier.size(16.dp)
                         )
@@ -1034,7 +1037,7 @@ fun EditorCanvas(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
-                            contentDescription = "Acercar",
+                            contentDescription = stringResource(R.string.cd_zoom_in),
                             tint = if (zoomScale < 4.99f) TextPrimary else TextSecondary.copy(alpha = 0.35f),
                             modifier = Modifier.size(16.dp)
                         )
@@ -1052,7 +1055,7 @@ fun EditorCanvas(
                         .padding(top = 8.dp)
                 ) {
                     Text(
-                        text = "ORIGINAL",
+                        text = stringResource(R.string.badge_original),
                         color = TextPrimary,
                         fontSize = 11.sp,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
@@ -1062,8 +1065,8 @@ fun EditorCanvas(
 
             // Cutout / Vector processing spinner overlay
             val busyLabel = when {
-                state.isProcessingCutout -> "Procesando fondo…"
-                state.isVectorizing && state.activeTool == EditorTool.VECTOR -> "Trazando vector…"
+                state.isProcessingCutout -> stringResource(R.string.cutout_processing)
+                state.isVectorizing && state.activeTool == EditorTool.VECTOR -> stringResource(R.string.vector_tracing)
                 else -> null
             }
             if (busyLabel != null) {

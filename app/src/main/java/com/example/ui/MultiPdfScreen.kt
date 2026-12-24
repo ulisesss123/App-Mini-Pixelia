@@ -68,10 +68,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.model.PdfPageSize
 import com.example.ui.theme.ElevatedCard
 import com.example.ui.theme.HairlineBorder
@@ -136,23 +138,23 @@ fun MultiPdfScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Volver",
+                        contentDescription = stringResource(R.string.action_back),
                         tint = TextPrimary
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Imágenes a PDF",
+                        text = stringResource(R.string.multi_pdf_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (state.multiPdfPages.isEmpty()) {
-                            "Selecciona varias imágenes"
-                        } else {
-                            "${state.multiPdfPages.size} ${if (state.multiPdfPages.size == 1) "página" else "páginas"} · Ordena y exporta"
+                        text = when (state.multiPdfPages.size) {
+                            0 -> stringResource(R.string.multi_pdf_subtitle_empty)
+                            1 -> stringResource(R.string.multi_pdf_subtitle_one)
+                            else -> stringResource(R.string.multi_pdf_subtitle_many, state.multiPdfPages.size)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary,
@@ -166,7 +168,7 @@ fun MultiPdfScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.DeleteSweep,
-                            contentDescription = "Limpiar lista",
+                            contentDescription = stringResource(R.string.multi_pdf_clear_list),
                             tint = StudioRose
                         )
                     }
@@ -177,7 +179,7 @@ fun MultiPdfScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.FolderOpen,
-                        contentDescription = "Añadir desde archivos",
+                        contentDescription = stringResource(R.string.multi_pdf_add_files),
                         tint = TextPrimary
                     )
                 }
@@ -187,7 +189,7 @@ fun MultiPdfScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AddPhotoAlternate,
-                        contentDescription = "Añadir desde galería",
+                        contentDescription = stringResource(R.string.multi_pdf_add_gallery),
                         tint = StudioCyan
                     )
                 }
@@ -301,12 +303,12 @@ private fun MultiPdfGridArea(
                         }
                     }
                     Text(
-                        text = "Crea un PDF con varias imágenes",
+                        text = stringResource(R.string.multi_pdf_empty_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary
                     )
                     Text(
-                        text = "Elige todas las fotos que quieras, ordénalas y exporta un solo documento PDF.",
+                        text = stringResource(R.string.multi_pdf_empty_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -330,7 +332,7 @@ private fun MultiPdfGridArea(
                         ) {
                             Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Galería", maxLines = 1)
+                            Text(stringResource(R.string.multi_pdf_gallery_btn), maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = onAddFromFiles,
@@ -343,7 +345,7 @@ private fun MultiPdfGridArea(
                         ) {
                             Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Archivos", color = TextPrimary, maxLines = 1)
+                            Text(stringResource(R.string.action_browse_files), color = TextPrimary, maxLines = 1)
                         }
                     }
                 }
@@ -425,7 +427,7 @@ private fun MultiPdfGridArea(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Quitar página ${index + 1}",
+                                    contentDescription = stringResource(R.string.multi_pdf_remove_page_cd, index + 1),
                                     tint = StudioRose,
                                     modifier = Modifier.size(15.dp)
                                 )
@@ -446,7 +448,7 @@ private fun MultiPdfGridArea(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = "Mover página atrás",
+                                contentDescription = stringResource(R.string.multi_pdf_move_back_cd),
                                 tint = if (index > 0) TextPrimary else TextSecondary.copy(alpha = 0.3f),
                                 modifier = Modifier.size(18.dp)
                             )
@@ -465,7 +467,7 @@ private fun MultiPdfGridArea(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = "Mover página adelante",
+                                contentDescription = stringResource(R.string.multi_pdf_move_forward_cd),
                                 tint = if (index < pages.lastIndex) TextPrimary else TextSecondary.copy(alpha = 0.3f),
                                 modifier = Modifier.size(18.dp)
                             )
@@ -490,9 +492,9 @@ private fun MultiPdfOptionsPanel(
     modifier: Modifier = Modifier
 ) {
     val bgOptions = listOf(
-        0xFFFFFFFFL to "Blanco",
-        0xFF000000L to "Negro",
-        0xFFF1F5F9L to "Gris"
+        0xFFFFFFFFL to stringResource(R.string.multi_pdf_color_white),
+        0xFF000000L to stringResource(R.string.multi_pdf_color_black),
+        0xFFF1F5F9L to stringResource(R.string.multi_pdf_color_gray)
     )
     val hasPages = state.multiPdfPages.isNotEmpty()
 
@@ -505,7 +507,7 @@ private fun MultiPdfOptionsPanel(
         OutlinedTextField(
             value = state.multiPdfFileName,
             onValueChange = onFileNameChange,
-            label = { Text("Nombre del PDF") },
+            label = { Text(stringResource(R.string.multi_pdf_filename_label)) },
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
@@ -526,7 +528,7 @@ private fun MultiPdfOptionsPanel(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Página:",
+                text = stringResource(R.string.multi_pdf_page_label),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
@@ -535,7 +537,7 @@ private fun MultiPdfOptionsPanel(
                 FilterChip(
                     selected = selected,
                     onClick = { onPageSizeChange(sizeOption) },
-                    label = { Text(sizeOption.label, style = MaterialTheme.typography.labelMedium) },
+                    label = { Text(stringResource(sizeOption.labelResId), style = MaterialTheme.typography.labelMedium) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = StudioCyan.copy(alpha = 0.22f),
                         selectedLabelColor = StudioCyan,
@@ -552,7 +554,7 @@ private fun MultiPdfOptionsPanel(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Calidad",
+                text = stringResource(R.string.export_quality_short),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
@@ -581,7 +583,7 @@ private fun MultiPdfOptionsPanel(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Fondo PNG:",
+                text = stringResource(R.string.multi_pdf_bg_png),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
@@ -627,7 +629,11 @@ private fun MultiPdfOptionsPanel(
             ) {
                 Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(if (state.isExporting) "Creando…" else "Guardar PDF", maxLines = 1)
+                Text(
+                    if (state.isExporting) stringResource(R.string.multi_pdf_creating)
+                    else stringResource(R.string.export_save_pdf),
+                    maxLines = 1
+                )
             }
             OutlinedButton(
                 onClick = onSavePdfAs,
@@ -642,7 +648,7 @@ private fun MultiPdfOptionsPanel(
             ) {
                 Icon(Icons.Rounded.SaveAlt, contentDescription = null, modifier = Modifier.size(17.dp), tint = TextPrimary)
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Guardar…", color = TextPrimary, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                Text(stringResource(R.string.action_save_short), color = TextPrimary, style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
             OutlinedButton(
                 onClick = onSharePdf,
@@ -654,7 +660,7 @@ private fun MultiPdfOptionsPanel(
                 border = BorderStroke(1.dp, HairlineBorder),
                 contentPadding = PaddingValues(horizontal = 12.dp)
             ) {
-                Icon(Icons.Rounded.Share, contentDescription = "Compartir PDF", modifier = Modifier.size(18.dp), tint = StudioCyan)
+                Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.multi_pdf_share_cd), modifier = Modifier.size(18.dp), tint = StudioCyan)
             }
         }
     }

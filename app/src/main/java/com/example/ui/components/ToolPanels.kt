@@ -72,11 +72,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.annotation.StringRes
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.model.AspectRatioPreset
 import com.example.model.BrushType
 import com.example.model.ColorAdjustments
@@ -126,7 +129,12 @@ fun CropPanel(
                 FilterChip(
                     selected = selected,
                     onClick = { onAspectSelect(preset) },
-                    label = { Text(preset.label, style = MaterialTheme.typography.labelMedium) },
+                    label = {
+                        Text(
+                            preset.label ?: stringResource(preset.labelResId!!),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = StudioCyan.copy(alpha = 0.22f),
                         selectedLabelColor = StudioCyan,
@@ -150,7 +158,7 @@ fun CropPanel(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = "Enderezar",
+                text = stringResource(R.string.crop_straighten),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
@@ -185,14 +193,14 @@ fun CropPanel(
         ) {
             IconActionChip(icon = Icons.AutoMirrored.Rounded.RotateLeft, label = "-90°", onClick = { onRotate90(false) })
             IconActionChip(icon = Icons.AutoMirrored.Rounded.RotateRight, label = "+90°", onClick = { onRotate90(true) })
-            IconActionChip(icon = Icons.Rounded.Flip, label = "Voltear H", onClick = onFlipH)
+            IconActionChip(icon = Icons.Rounded.Flip, label = stringResource(R.string.crop_flip_h), onClick = onFlipH)
             IconActionChip(
                 icon = Icons.Rounded.Flip,
-                label = "Voltear V",
+                label = stringResource(R.string.crop_flip_v),
                 iconModifier = Modifier.rotate(90f),
                 onClick = onFlipV
             )
-            IconActionChip(icon = Icons.Rounded.RestartAlt, label = "Reset", onClick = onReset)
+            IconActionChip(icon = Icons.Rounded.RestartAlt, label = stringResource(R.string.action_reset), onClick = onReset)
         }
     }
 }
@@ -306,6 +314,7 @@ private fun FilterThumbnailItem(
             .clickable(onClick = onClick)
             .padding(2.dp)
     ) {
+        val presetLabel = stringResource(preset.labelResId)
         Box(
             modifier = (if (thumbWidth != null) Modifier.size(width = thumbWidth, height = 72.dp)
             else Modifier
@@ -323,16 +332,16 @@ private fun FilterThumbnailItem(
             if (thumb != null) {
                 Image(
                     bitmap = thumb.asImageBitmap(),
-                    contentDescription = preset.label,
+                    contentDescription = presetLabel,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                Text(preset.label.take(1), color = TextSecondary)
+                Text(presetLabel.take(1), color = TextSecondary)
             }
         }
         Text(
-            text = preset.label,
+            text = presetLabel,
             style = MaterialTheme.typography.labelMedium,
             color = if (selected) StudioCyan else TextSecondary,
             maxLines = 1,
@@ -343,15 +352,15 @@ private fun FilterThumbnailItem(
 
 // ---------------- COLOR ADJUSTMENTS PANEL ----------------
 
-private enum class AdjustParam(val label: String, val range: ClosedFloatingPointRange<Float>) {
-    BRIGHTNESS("Brillo", -100f..100f),
-    CONTRAST("Contraste", -100f..100f),
-    SATURATION("Saturación", -100f..100f),
-    WARMTH("Calidez", -100f..100f),
-    TINT("Tinte", -100f..100f),
-    EXPOSURE("Exposición", -100f..100f),
-    VIGNETTE("Viñeta", 0f..100f),
-    SHARPNESS("Nitidez", 0f..100f)
+private enum class AdjustParam(@StringRes val labelResId: Int, val range: ClosedFloatingPointRange<Float>) {
+    BRIGHTNESS(R.string.adjust_brightness, -100f..100f),
+    CONTRAST(R.string.adjust_contrast, -100f..100f),
+    SATURATION(R.string.adjust_saturation, -100f..100f),
+    WARMTH(R.string.adjust_warmth, -100f..100f),
+    TINT(R.string.adjust_tint, -100f..100f),
+    EXPOSURE(R.string.adjust_exposure, -100f..100f),
+    VIGNETTE(R.string.adjust_vignette, 0f..100f),
+    SHARPNESS(R.string.adjust_sharpness, 0f..100f)
 }
 
 @Composable
@@ -388,7 +397,7 @@ fun AdjustmentsPanel(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "${activeParam.label}: ${if (currentValue > 0f && activeParam.range.start < 0f) "+" else ""}${currentValue.roundToInt()}",
+                text = "${stringResource(activeParam.labelResId)}: ${if (currentValue > 0f && activeParam.range.start < 0f) "+" else ""}${currentValue.roundToInt()}",
                 style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                 color = TextPrimary
             )
@@ -398,7 +407,7 @@ fun AdjustmentsPanel(
             ) {
                 Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Restablecer", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.action_reset), style = MaterialTheme.typography.labelMedium)
             }
         }
 
@@ -455,7 +464,7 @@ fun AdjustmentsPanel(
                         },
                         label = {
                             Text(
-                                text = param.label,
+                                text = stringResource(param.labelResId),
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1
                             )
@@ -532,7 +541,7 @@ fun CutoutPanel(
             ) {
                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(17.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Auto IA", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Text(stringResource(R.string.cutout_auto_ai), style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
             OutlinedButton(
                 onClick = { onAutoRemove(true) },
@@ -547,13 +556,13 @@ fun CutoutPanel(
             ) {
                 Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, modifier = Modifier.size(17.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Por borde", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Text(stringResource(R.string.cutout_by_border), style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
             IconButton(
                 onClick = onResetMask,
                 enabled = state.cutoutApplied && !state.isProcessingCutout
             ) {
-                Icon(Icons.Rounded.RestartAlt, contentDescription = "Restaurar todo", tint = TextPrimary)
+                Icon(Icons.Rounded.RestartAlt, contentDescription = stringResource(R.string.cutout_reset_mask), tint = TextPrimary)
             }
         }
 
@@ -568,7 +577,7 @@ fun CutoutPanel(
                 FilterChip(
                     selected = selected,
                     onClick = { onToolModeChange(mode) },
-                    label = { Text(mode.label, style = MaterialTheme.typography.labelMedium) },
+                    label = { Text(stringResource(mode.labelResId), style = MaterialTheme.typography.labelMedium) },
                     leadingIcon = {
                         Icon(
                             imageVector = when (mode) {
@@ -599,7 +608,7 @@ fun CutoutPanel(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Tolerancia", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(stringResource(R.string.cutout_tolerance), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 Slider(
                     value = state.cutoutTolerance,
                     onValueChange = {
@@ -624,7 +633,7 @@ fun CutoutPanel(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Toca un color en la foto para eliminarlo",
+                    text = stringResource(R.string.cutout_tip_wand),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                     modifier = Modifier.weight(1f)
@@ -634,7 +643,7 @@ fun CutoutPanel(
                     onClick = { onConnectedToggle(!state.cutoutConnectedOnly) },
                     label = {
                         Text(
-                            if (state.cutoutConnectedOnly) "Conectado" else "Todo el color",
+                            stringResource(if (state.cutoutConnectedOnly) R.string.cutout_connected else R.string.cutout_all_color),
                             fontSize = 11.sp
                         )
                     }
@@ -649,7 +658,7 @@ fun CutoutPanel(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = if (isErase) "Borrador" else "Pincel",
+                    text = stringResource(if (isErase) R.string.cutout_eraser else R.string.cutout_brush),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
@@ -681,7 +690,7 @@ fun CutoutPanel(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Fondo:", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            Text(stringResource(R.string.cutout_bg_label), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(CutoutBackdrop.entries) { bg ->
                     val selected = state.cutoutBackdrop == bg
@@ -767,7 +776,7 @@ fun TextPanel(
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Añadir texto")
+                Text(stringResource(R.string.action_add_text))
             }
 
             if (selected != null) {
@@ -776,13 +785,13 @@ fun TextPanel(
                     dialogIsEdit = true
                     showDialog = true
                 }) {
-                    Icon(Icons.Rounded.Edit, contentDescription = "Editar texto", tint = TextPrimary)
+                    Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.action_edit_text), tint = TextPrimary)
                 }
                 IconButton(onClick = onDuplicate) {
-                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Duplicar", tint = TextPrimary)
+                    Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.action_duplicate), tint = TextPrimary)
                 }
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Rounded.Delete, contentDescription = "Eliminar", tint = StudioRose)
+                    Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.action_delete), tint = StudioRose)
                 }
             }
         }
@@ -795,7 +804,7 @@ fun TextPanel(
                     FilterChip(
                         selected = active,
                         onClick = { onSelectFont(font) },
-                        label = { Text(font.label, style = MaterialTheme.typography.labelMedium) }
+                        label = { Text(stringResource(font.labelResId), style = MaterialTheme.typography.labelMedium) }
                     )
                 }
             }
@@ -810,14 +819,14 @@ fun TextPanel(
                     FilterChip(
                         selected = selected.bgStyle == st,
                         onClick = { onSelectBgStyle(st) },
-                        label = { Text(st.label, fontSize = 11.sp, maxLines = 1) }
+                        label = { Text(stringResource(st.labelResId), fontSize = 11.sp, maxLines = 1) }
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = onToggleBold) {
                     Icon(
                         Icons.Rounded.FormatBold,
-                        contentDescription = "Negrita",
+                        contentDescription = stringResource(R.string.text_bold),
                         tint = if (selected.isBold) StudioCyan else TextSecondary
                     )
                 }
@@ -835,7 +844,7 @@ fun TextPanel(
                             TextAlignOption.CENTER -> Icons.Rounded.FormatAlignCenter
                             TextAlignOption.RIGHT -> Icons.AutoMirrored.Rounded.FormatAlignRight
                         },
-                        contentDescription = "Alineación",
+                        contentDescription = stringResource(R.string.text_alignment),
                         tint = TextPrimary
                     )
                 }
@@ -864,7 +873,7 @@ fun TextPanel(
 
             // Size & Rotation Sliders
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Tam.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(stringResource(R.string.text_size_short), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 Slider(
                     value = selected.fontSizeSp,
                     onValueChange = { sz -> onUpdateSelected { it.copy(fontSizeSp = sz) } },
@@ -872,7 +881,7 @@ fun TextPanel(
                     modifier = Modifier.weight(1f),
                     colors = SliderDefaults.colors(thumbColor = StudioCyan, activeTrackColor = StudioCyan)
                 )
-                Text("Giro", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(stringResource(R.string.text_rotation), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 Slider(
                     value = selected.rotationDegrees,
                     onValueChange = { rot -> onUpdateSelected { it.copy(rotationDegrees = rot) } },
@@ -883,7 +892,7 @@ fun TextPanel(
             }
         } else {
             Text(
-                text = "Pulsa «Añadir texto» para colocar títulos, etiquetas o marcas de agua y arrástralos sobre la foto.",
+                text = stringResource(R.string.text_empty_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
@@ -894,12 +903,17 @@ fun TextPanel(
         AlertDialog(
             onDismissRequest = { showDialog = false },
             containerColor = ElevatedCard,
-            title = { Text(if (dialogIsEdit) "Editar texto" else "Nuevo texto", color = TextPrimary) },
+            title = {
+                Text(
+                    stringResource(if (dialogIsEdit) R.string.action_edit_text else R.string.text_dialog_new_title),
+                    color = TextPrimary
+                )
+            },
             text = {
                 OutlinedTextField(
                     value = draftText,
                     onValueChange = { draftText = it },
-                    placeholder = { Text("Escribe aquí…") },
+                    placeholder = { Text(stringResource(R.string.text_dialog_placeholder)) },
                     singleLine = false,
                     maxLines = 4,
                     modifier = Modifier
@@ -919,11 +933,11 @@ fun TextPanel(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = StudioCyan, contentColor = ObsidianBg)
                 ) {
-                    Text("Listo")
+                    Text(stringResource(R.string.action_done))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDialog = false }) { Text("Cancelar") }
+                TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -967,7 +981,7 @@ fun DrawPanel(
                     FilterChip(
                         selected = selected,
                         onClick = { onBrushTypeChange(brush) },
-                        label = { Text(brush.label, fontSize = 12.sp, maxLines = 1) },
+                        label = { Text(stringResource(brush.labelResId), fontSize = 12.sp, maxLines = 1) },
                         leadingIcon = {
                             Icon(
                                 imageVector = when (brush) {
@@ -994,7 +1008,7 @@ fun DrawPanel(
             ) {
                 Icon(
                     Icons.Rounded.Delete,
-                    contentDescription = "Limpiar dibujo",
+                    contentDescription = stringResource(R.string.action_clear_draw),
                     tint = if (state.strokes.isNotEmpty()) StudioRose else TextSecondary
                 )
             }
@@ -1028,7 +1042,7 @@ fun DrawPanel(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                text = "Grosor",
+                text = stringResource(R.string.draw_width),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
@@ -1055,7 +1069,7 @@ fun DrawPanel(
                 modifier = Modifier.width(34.dp)
             )
             Text(
-                text = "Opac.",
+                text = stringResource(R.string.draw_opacity_short),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )

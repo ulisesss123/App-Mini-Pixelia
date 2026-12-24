@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Path
 import android.graphics.RectF
+import androidx.annotation.StringRes
+import com.example.R
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -12,10 +14,10 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-enum class VectorMode(val label: String) {
-    COLOR("Color"),
-    BLACK_WHITE("B/N"),
-    LINE_ART("Contorno")
+enum class VectorMode(@StringRes val labelResId: Int) {
+    COLOR(R.string.vector_mode_color),
+    BLACK_WHITE(R.string.vector_mode_bw),
+    LINE_ART(R.string.vector_mode_line_art)
 }
 
 data class VectorConfig(

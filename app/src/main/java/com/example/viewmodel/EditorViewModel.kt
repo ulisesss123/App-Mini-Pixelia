@@ -128,7 +128,7 @@ data class EditorUiState(
     val multiPdfPageSize: PdfPageSize = PdfPageSize.A4,
     val multiPdfQuality: Int = 85,
     val multiPdfFlattenColorArgb: Long = 0xFFFFFFFFL,
-    val multiPdfFileName: String = "documento_pixelia",
+    val multiPdfFileName: String = "pixelia_document",
 
     // History & save flags
     val canUndo: Boolean = false,
@@ -142,7 +142,12 @@ data class EditorUiState(
 
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val _uiState = MutableStateFlow(EditorUiState())
+    private fun str(resId: Int, vararg formatArgs: Any): String =
+        getApplication<Application>().getString(resId, *formatArgs)
+
+    private val _uiState = MutableStateFlow(
+        EditorUiState(multiPdfFileName = application.getString(R.string.default_multi_pdf_name))
+    )
     val uiState: StateFlow<EditorUiState> = _uiState.asStateFlow()
 
     private val _events = MutableSharedFlow<UiEvent>()
@@ -217,7 +222,12 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 }
             } catch (t: Throwable) {
                 _uiState.update { it.copy(isLoadingImage = false, pendingToolAfterLoad = null) }
-                _events.emit(UiEvent.ShowMessage("No se pudo abrir la imagen: ${t.localizedMessage ?: "formato no compatible"}", isError = true))
+                _events.emit(
+                    UiEvent.ShowMessage(
+                        str(R.string.msg_open_image_error, t.localizedMessage ?: str(R.string.msg_unsupported_format)),
+                        isError = true
+                    )
+                )
             }
         }
     }
@@ -230,7 +240,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                     ImageDecoderUtil.loadFromDrawable(
                         getApplication(),
                         R.drawable.img_sample_studio,
-                        "estudio_muestra.jpg"
+                        str(R.string.default_sample_display_name)
                     )
                 }
                 clearHistory()
@@ -257,7 +267,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                             format = OutputFormat.WEBP_LOSSY,
                             quality = 85,
                             resizePreset = ResizePreset.ORIGINAL,
-                            fileNamePrefix = "estudio_pixelia"
+                            fileNamePrefix = str(R.string.default_sample_prefix)
                         ),
                         estimatedOutputBytes = null,
                         estimatedOutputWidth = loaded.bitmap.width,
@@ -278,7 +288,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 }
             } catch (t: Throwable) {
                 _uiState.update { it.copy(isLoadingImage = false) }
-                _events.emit(UiEvent.ShowMessage("Error al cargar muestra", isError = true))
+                _events.emit(UiEvent.ShowMessage(str(R.string.msg_sample_error), isError = true))
             }
         }
     }
@@ -354,9 +364,9 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val isExactMatch = mismatch.actualExtension == fixedFormat.extension
             val msg = if (isExactMatch) {
-                "Corregido a ${fixedFormat.displayName} (.${fixedFormat.extension}) listo para exportar"
+                str(R.string.msg_ext_fixed, fixedFormat.displayName, fixedFormat.extension)
             } else {
-                "Detectado como ${mismatch.actualFormat}. Exportación ajustada a ${fixedFormat.displayName} (.${fixedFormat.extension})"
+                str(R.string.msg_ext_detected, mismatch.actualFormat, fixedFormat.displayName, fixedFormat.extension)
             }
             _events.emit(UiEvent.ShowMessage(msg))
         }
@@ -700,11 +710,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 }
                 generateFilterThumbnails(resultBmp)
-                val msg = if (usedMl) "Fondo eliminado con IA local" else "Fondo eliminado por bordes inteligentes"
+                val msg = str(if (usedMl) R.string.msg_cutout_ai_done else R.string.msg_cutout_border_done)
                 _events.emit(UiEvent.ShowMessage(msg))
             } catch (t: Throwable) {
                 _uiState.update { it.copy(isProcessingCutout = false) }
-                _events.emit(UiEvent.ShowMessage("No se pudo procesar el fondo", isError = true))
+                _events.emit(UiEvent.ShowMessage(str(R.string.msg_cutout_error), isError = true))
             }
         }
     }
@@ -1039,15 +1049,21 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                         hasUnsavedChanges = false
                     )
                 }
+                val sizeStr = ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)
                 val msg = if (s.exportConfig.format == OutputFormat.PDF) {
-                    "PDF guardado en Descargas/MiniPixelia (${ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)})"
+                    str(R.string.msg_pdf_saved_downloads, sizeStr)
                 } else {
-                    "Guardado (${exported.formatLabel} · ${ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)})"
+                    str(R.string.msg_saved_format, exported.formatLabel, sizeStr)
                 }
                 _events.emit(UiEvent.ShowMessage(msg))
             } catch (t: Throwable) {
                 _uiState.update { it.copy(isExporting = false) }
-                _events.emit(UiEvent.ShowMessage("No se pudo guardar: ${t.localizedMessage ?: "error"}", isError = true))
+                _events.emit(
+                    UiEvent.ShowMessage(
+                        str(R.string.msg_save_error, t.localizedMessage ?: str(R.string.msg_generic_error)),
+                        isError = true
+                    )
+                )
             }
         }
     }
@@ -1099,11 +1115,17 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 }
                 _events.emit(
-                    UiEvent.ShowMessage("Exportado como ${exported.formatLabel} · ${ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)}")
+                    UiEvent.ShowMessage(
+                        str(
+                            R.string.msg_exported_format,
+                            exported.formatLabel,
+                            ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)
+                        )
+                    )
                 )
             } catch (t: Throwable) {
                 _uiState.update { it.copy(isExporting = false) }
-                _events.emit(UiEvent.ShowMessage("No se pudo guardar el archivo", isError = true))
+                _events.emit(UiEvent.ShowMessage(str(R.string.msg_save_file_error), isError = true))
             }
         }
     }
@@ -1136,7 +1158,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 _events.emit(UiEvent.LaunchShare(intent))
             } catch (_: Throwable) {
                 _uiState.update { it.copy(isExporting = false) }
-                _events.emit(UiEvent.ShowMessage("No se pudo preparar la imagen para compartir", isError = true))
+                _events.emit(UiEvent.ShowMessage(str(R.string.msg_share_prep_error), isError = true))
             }
         }
     }
@@ -1202,7 +1224,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update { it.copy(isVectorizing = false, vectorResult = result) }
             } catch (_: Throwable) {
                 _uiState.update { it.copy(isVectorizing = false) }
-                _events.emit(UiEvent.ShowMessage("No se pudo vectorizar la imagen", isError = true))
+                _events.emit(UiEvent.ShowMessage(str(R.string.msg_vectorize_error), isError = true))
             }
         }
     }
@@ -1227,11 +1249,18 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 }
                 _events.emit(
-                    UiEvent.ShowMessage("SVG guardado en Descargas/MiniPixelia (${ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)})")
+                    UiEvent.ShowMessage(
+                        str(R.string.msg_svg_saved_downloads, ImageDecoderUtil.formatByteSize(exported.fileSizeBytes))
+                    )
                 )
             } catch (t: Throwable) {
                 _uiState.update { it.copy(isExporting = false) }
-                _events.emit(UiEvent.ShowMessage("Error al guardar SVG: ${t.localizedMessage ?: "error"}", isError = true))
+                _events.emit(
+                    UiEvent.ShowMessage(
+                        str(R.string.msg_svg_save_error, t.localizedMessage ?: str(R.string.msg_generic_error)),
+                        isError = true
+                    )
+                )
             }
         }
     }
@@ -1263,10 +1292,14 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                         hasUnsavedChanges = false
                     )
                 }
-                _events.emit(UiEvent.ShowMessage("SVG exportado (${ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)})"))
+                _events.emit(
+                    UiEvent.ShowMessage(
+                        str(R.string.msg_svg_exported, ImageDecoderUtil.formatByteSize(exported.fileSizeBytes))
+                    )
+                )
             } catch (_: Throwable) {
                 _uiState.update { it.copy(isExporting = false) }
-                _events.emit(UiEvent.ShowMessage("No se pudo guardar el SVG", isError = true))
+                _events.emit(UiEvent.ShowMessage(str(R.string.msg_svg_save_failed), isError = true))
             }
         }
     }
@@ -1282,7 +1315,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 _events.emit(UiEvent.LaunchShare(intent))
             } catch (_: Throwable) {
                 _uiState.update { it.copy(isExporting = false) }
-                _events.emit(UiEvent.ShowMessage("No se pudo compartir el SVG", isError = true))
+                _events.emit(UiEvent.ShowMessage(str(R.string.msg_svg_share_error), isError = true))
             }
         }
     }
@@ -1309,7 +1342,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         val newItems = uris.map { uri ->
             MultiPdfPageItem(
                 uri = uri,
-                displayName = "Imagen",
+                displayName = str(R.string.default_image_name),
                 thumbnail = null
             )
         }
@@ -1387,10 +1420,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true) }
             try {
+                val defaultPdfName = str(R.string.default_multi_pdf_name)
                 val exported = ExportManager.saveMultiPdfToDownloads(
                     context = getApplication(),
                     uris = uris,
-                    prefix = s.multiPdfFileName.ifBlank { "documento_pixelia" },
+                    prefix = s.multiPdfFileName.ifBlank { defaultPdfName },
                     quality = s.multiPdfQuality,
                     pageSize = s.multiPdfPageSize,
                     flattenColorArgb = s.multiPdfFlattenColorArgb.toInt()
@@ -1398,13 +1432,20 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update { it.copy(isExporting = false) }
                 _events.emit(
                     UiEvent.ShowMessage(
-                        "PDF (${uris.size} pág.) guardado en Descargas/MiniPixelia (${ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)})"
+                        str(
+                            R.string.msg_multi_pdf_saved,
+                            uris.size,
+                            ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)
+                        )
                     )
                 )
             } catch (t: Throwable) {
                 _uiState.update { it.copy(isExporting = false) }
                 _events.emit(
-                    UiEvent.ShowMessage("No se pudo crear el PDF: ${t.localizedMessage ?: "error"}", isError = true)
+                    UiEvent.ShowMessage(
+                        str(R.string.msg_multi_pdf_create_error, t.localizedMessage ?: str(R.string.msg_generic_error)),
+                        isError = true
+                    )
                 )
             }
         }
@@ -1413,7 +1454,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun requestSaveMultiPdfAs() {
         val s = _uiState.value
         if (s.multiPdfPages.isEmpty()) return
-        val stem = s.multiPdfFileName.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "documento_pixelia" }
+        val stem = s.multiPdfFileName.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { str(R.string.default_multi_pdf_name) }
         viewModelScope.launch {
             _events.emit(UiEvent.LaunchSaveMultiPdfAs("$stem.pdf"))
         }
@@ -1426,7 +1467,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true) }
             try {
-                val stem = s.multiPdfFileName.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "documento_pixelia" }
+                val stem = s.multiPdfFileName.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { str(R.string.default_multi_pdf_name) }
                 val exported = ExportManager.saveMultiPdfToUri(
                     context = getApplication(),
                     uris = uris,
@@ -1439,13 +1480,20 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update { it.copy(isExporting = false) }
                 _events.emit(
                     UiEvent.ShowMessage(
-                        "PDF (${uris.size} pág.) exportado (${ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)})"
+                        str(
+                            R.string.msg_multi_pdf_exported,
+                            uris.size,
+                            ImageDecoderUtil.formatByteSize(exported.fileSizeBytes)
+                        )
                     )
                 )
             } catch (t: Throwable) {
                 _uiState.update { it.copy(isExporting = false) }
                 _events.emit(
-                    UiEvent.ShowMessage("No se pudo guardar el PDF: ${t.localizedMessage ?: "error"}", isError = true)
+                    UiEvent.ShowMessage(
+                        str(R.string.msg_multi_pdf_save_error, t.localizedMessage ?: str(R.string.msg_generic_error)),
+                        isError = true
+                    )
                 )
             }
         }
@@ -1461,7 +1509,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 val intent = ExportManager.prepareMultiPdfShareIntent(
                     context = getApplication(),
                     uris = uris,
-                    prefix = s.multiPdfFileName.ifBlank { "documento_pixelia" },
+                    prefix = s.multiPdfFileName.ifBlank { str(R.string.default_multi_pdf_name) },
                     quality = s.multiPdfQuality,
                     pageSize = s.multiPdfPageSize,
                     flattenColorArgb = s.multiPdfFlattenColorArgb.toInt()
@@ -1471,7 +1519,10 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
             } catch (t: Throwable) {
                 _uiState.update { it.copy(isExporting = false) }
                 _events.emit(
-                    UiEvent.ShowMessage("No se pudo compartir el PDF: ${t.localizedMessage ?: "error"}", isError = true)
+                    UiEvent.ShowMessage(
+                        str(R.string.msg_multi_pdf_share_error, t.localizedMessage ?: str(R.string.msg_generic_error)),
+                        isError = true
+                    )
                 )
             }
         }

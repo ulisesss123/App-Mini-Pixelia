@@ -2,6 +2,7 @@ package com.example.engine
 
 import android.content.ContentValues
 import android.content.Context
+import com.example.R
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -55,7 +56,7 @@ object ExportManager {
                 put(MediaStore.Downloads.IS_PENDING, 1)
             }
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw IllegalStateException("No se pudo crear el archivo PDF en Descargas")
+                ?: throw IllegalStateException(context.getString(R.string.err_pdf_create_downloads))
             try {
                 resolver.openOutputStream(uri)?.use { out ->
                     val tee = TeeOutputStream(out, counting)
@@ -67,7 +68,7 @@ object ExportManager {
                         outputStream = tee,
                         pdfPageSize = config.pdfPageSize
                     )
-                } ?: throw IllegalStateException("No se pudo escribir el archivo PDF")
+                } ?: throw IllegalStateException(context.getString(R.string.err_pdf_write))
                 values.clear()
                 values.put(MediaStore.Downloads.IS_PENDING, 0)
                 resolver.update(uri, values, null, null)
@@ -94,13 +95,13 @@ object ExportManager {
         }
 
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-            ?: throw IllegalStateException("No se pudo crear el archivo en la galería")
+            ?: throw IllegalStateException(context.getString(R.string.err_gallery_create))
 
         var bytesWritten = 0L
         try {
             val counting = CountingOutputStream()
             val out = resolver.openOutputStream(uri)
-                ?: throw IllegalStateException("No se pudo abrir el flujo de escritura")
+                ?: throw IllegalStateException(context.getString(R.string.err_stream_open))
             out.use { fileOut ->
                 val tee = TeeOutputStream(fileOut, counting)
                 CustomImageEncoders.encode(
@@ -150,7 +151,7 @@ object ExportManager {
                 outputStream = tee,
                 pdfPageSize = config.pdfPageSize
             )
-        } ?: throw IllegalStateException("No se pudo escribir en la ubicación seleccionada")
+        } ?: throw IllegalStateException(context.getString(R.string.err_location_write))
 
         ExportedItem(
             uri = targetUri,
@@ -219,10 +220,10 @@ object ExportManager {
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: throw IllegalStateException("No se pudo crear el archivo SVG en Descargas")
+            ?: throw IllegalStateException(context.getString(R.string.err_svg_create_downloads))
         try {
             resolver.openOutputStream(uri)?.use { it.write(bytes) }
-                ?: throw IllegalStateException("No se pudo escribir el SVG")
+                ?: throw IllegalStateException(context.getString(R.string.err_svg_write))
             values.clear()
             values.put(MediaStore.Downloads.IS_PENDING, 0)
             resolver.update(uri, values, null, null)
@@ -251,7 +252,7 @@ object ExportManager {
     ): ExportedItem = withContext(Dispatchers.IO) {
         val bytes = svgContent.toByteArray(Charsets.UTF_8)
         context.contentResolver.openOutputStream(targetUri)?.use { it.write(bytes) }
-            ?: throw IllegalStateException("No se pudo guardar el archivo SVG")
+            ?: throw IllegalStateException(context.getString(R.string.err_svg_save))
         ExportedItem(
             uri = targetUri,
             displayName = displayName,
@@ -303,7 +304,7 @@ object ExportManager {
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: throw IllegalStateException("No se pudo crear el archivo PDF en Descargas")
+            ?: throw IllegalStateException(context.getString(R.string.err_pdf_create_downloads))
         val counting = CountingOutputStream()
         try {
             resolver.openOutputStream(uri)?.use { out ->
@@ -319,7 +320,7 @@ object ExportManager {
                     recycleAfterWrite = true,
                     out = tee
                 )
-            } ?: throw IllegalStateException("No se pudo escribir el archivo PDF")
+            } ?: throw IllegalStateException(context.getString(R.string.err_pdf_write))
             values.clear()
             values.put(MediaStore.Downloads.IS_PENDING, 0)
             resolver.update(uri, values, null, null)
@@ -360,7 +361,7 @@ object ExportManager {
                 recycleAfterWrite = true,
                 out = tee
             )
-        } ?: throw IllegalStateException("No se pudo escribir el archivo PDF")
+        } ?: throw IllegalStateException(context.getString(R.string.err_pdf_write))
         ExportedItem(
             uri = targetUri,
             displayName = displayName,

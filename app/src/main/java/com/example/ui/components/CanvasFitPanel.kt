@@ -41,8 +41,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.model.CanvasFillMode
 import com.example.model.CanvasFitState
 import com.example.model.SocialRatioPreset
@@ -114,13 +116,13 @@ fun CanvasFitPanel(
                             )
                         }
                         Text(
-                            text = preset.label,
+                            text = preset.label ?: stringResource(preset.labelResId!!),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (selected) StudioCyan else TextPrimary,
                             maxLines = 1
                         )
                         Text(
-                            text = preset.platformHint,
+                            text = preset.platformHint ?: stringResource(preset.platformHintResId!!),
                             fontSize = 9.sp,
                             color = TextSecondary,
                             maxLines = 1
@@ -145,7 +147,7 @@ fun CanvasFitPanel(
                     FilterChip(
                         selected = selected,
                         onClick = { onFillModeSelect(mode) },
-                        label = { Text(mode.label, fontSize = 11.sp, maxLines = 1) },
+                        label = { Text(stringResource(mode.labelResId), fontSize = 11.sp, maxLines = 1) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = StudioTeal.copy(alpha = 0.22f),
                             selectedLabelColor = StudioTeal,
@@ -163,7 +165,7 @@ fun CanvasFitPanel(
             }
             if (canvasFit.isActive) {
                 TextButton(onClick = onReset) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "Restablecer", modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_reset), modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -176,7 +178,7 @@ fun CanvasFitPanel(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Difuminado", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text(stringResource(R.string.canvas_fill_blur), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     Slider(
                         value = canvasFit.blurStrength,
                         onValueChange = onBlurStrengthChange,
@@ -218,7 +220,7 @@ fun CanvasFitPanel(
             }
             CanvasFillMode.GRADIENT -> {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    itemsIndexed(StudioSwatches.canvasGradients) { idx, (label, colors) ->
+                    itemsIndexed(StudioSwatches.canvasGradients) { idx, (labelResId, colors) ->
                         val selected = canvasFit.gradientIndex == idx
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -240,7 +242,7 @@ fun CanvasFitPanel(
                                     )
                             )
                             Text(
-                                text = label,
+                                text = stringResource(labelResId),
                                 fontSize = 9.sp,
                                 color = if (selected) StudioCyan else TextSecondary,
                                 maxLines = 1
@@ -251,7 +253,7 @@ fun CanvasFitPanel(
             }
             CanvasFillMode.TRANSPARENT -> {
                 Text(
-                    text = "El relleno transparente se exportará en formato PNG para conservar el fondo vacío.",
+                    text = stringResource(R.string.canvas_transparent_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
@@ -264,7 +266,7 @@ fun CanvasFitPanel(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Margen", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            Text(stringResource(R.string.canvas_margin), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             Slider(
                 value = canvasFit.paddingNorm,
                 onValueChange = onPaddingChange,
@@ -276,7 +278,7 @@ fun CanvasFitPanel(
                     inactiveTrackColor = HairlineBorder
                 )
             )
-            Text("Esquinas", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            Text(stringResource(R.string.canvas_corners), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             Slider(
                 value = canvasFit.cornerRadiusNorm,
                 onValueChange = onCornerRadiusChange,

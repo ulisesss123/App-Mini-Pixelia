@@ -37,8 +37,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.engine.ImageDecoderUtil
 import com.example.engine.VectorMode
 import com.example.ui.theme.ElevatedCard
@@ -95,9 +97,10 @@ fun VectorPanel(
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Column {
-                        Text("SVG VECTORIAL", style = MaterialTheme.typography.labelSmall, color = StudioCyan)
+                        Text(stringResource(R.string.vector_banner_title), style = MaterialTheme.typography.labelSmall, color = StudioCyan)
                         Text(
-                            text = if (state.isVectorizing) "Trazando rutas…" else "${result?.totalPaths ?: 0} rutas · ${result?.layers?.size ?: 0} capas",
+                            text = if (state.isVectorizing) stringResource(R.string.vector_tracing)
+                            else stringResource(R.string.vector_stats, result?.totalPaths ?: 0, result?.layers?.size ?: 0),
                             style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                             color = TextPrimary
                         )
@@ -131,7 +134,7 @@ fun VectorPanel(
                                 modifier = Modifier.size(16.dp)
                             )
                         } else {
-                            Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar vector", tint = StudioCyan, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.vector_refresh_cd), tint = StudioCyan, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -151,7 +154,7 @@ fun VectorPanel(
                 FilterChip(
                     selected = selected,
                     onClick = { onModeChange(mode) },
-                    label = { Text(mode.label, fontSize = 11.sp, maxLines = 1) },
+                    label = { Text(stringResource(mode.labelResId), fontSize = 11.sp, maxLines = 1) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = StudioCyan.copy(alpha = 0.22f),
                         selectedLabelColor = StudioCyan,
@@ -169,7 +172,7 @@ fun VectorPanel(
             FilterChip(
                 selected = cfg.removeBackground,
                 onClick = { onRemoveBgToggle(!cfg.removeBackground) },
-                label = { Text("Sin fondo", fontSize = 11.sp, maxLines = 1) },
+                label = { Text(stringResource(R.string.vector_remove_bg), fontSize = 11.sp, maxLines = 1) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = StudioTeal.copy(alpha = 0.22f),
                     selectedLabelColor = StudioTeal
@@ -184,7 +187,7 @@ fun VectorPanel(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Colores", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(stringResource(R.string.vector_colors), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 Slider(
                     value = cfg.colorCount.toFloat(),
                     onValueChange = { onColorCountChange(it.roundToInt()) },
@@ -206,7 +209,7 @@ fun VectorPanel(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Umbral", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(stringResource(R.string.vector_threshold), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 Slider(
                     value = cfg.threshold.toFloat(),
                     onValueChange = { onThresholdChange(it.roundToInt()) },
@@ -229,7 +232,7 @@ fun VectorPanel(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Detalle", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            Text(stringResource(R.string.vector_detail), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             Slider(
                 value = cfg.detail,
                 onValueChange = onDetailChange,
@@ -237,7 +240,7 @@ fun VectorPanel(
                 modifier = Modifier.weight(1f),
                 colors = SliderDefaults.colors(thumbColor = StudioTeal, activeTrackColor = StudioTeal)
             )
-            Text("Suave", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            Text(stringResource(R.string.vector_smooth), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             Slider(
                 value = cfg.smoothness,
                 onValueChange = onSmoothnessChange,
@@ -265,7 +268,7 @@ fun VectorPanel(
             ) {
                 Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Guardar SVG", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Text(stringResource(R.string.vector_save_svg), style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
 
             OutlinedButton(
@@ -280,7 +283,7 @@ fun VectorPanel(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
                 contentPadding = PaddingValues(horizontal = 8.dp)
             ) {
-                Icon(Icons.Rounded.FolderOpen, contentDescription = "Guardar SVG como…", modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.FolderOpen, contentDescription = stringResource(R.string.vector_save_svg_as), modifier = Modifier.size(18.dp))
             }
 
             OutlinedButton(
@@ -297,7 +300,7 @@ fun VectorPanel(
             ) {
                 Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Compartir", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                Text(stringResource(R.string.action_share), style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
     }

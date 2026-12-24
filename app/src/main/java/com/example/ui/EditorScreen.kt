@@ -160,10 +160,10 @@ fun EditorScreen(
         AlertDialog(
             onDismissRequest = { showExitConfirmDialog = false },
             containerColor = ElevatedCard,
-            title = { Text("¿Salir sin guardar?", color = TextPrimary) },
+            title = { Text(stringResource(R.string.exit_dialog_title), color = TextPrimary) },
             text = {
                 Text(
-                    text = "Tienes cambios sin exportar en esta imagen. Si sales ahora, se perderán.",
+                    text = stringResource(R.string.exit_dialog_message),
                     color = TextSecondary,
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -180,7 +180,7 @@ fun EditorScreen(
                     ),
                     modifier = Modifier.testTag("exit_dialog_export_button")
                 ) {
-                    Text("Exportar")
+                    Text(stringResource(R.string.tool_export))
                 }
             },
             dismissButton = {
@@ -189,7 +189,7 @@ fun EditorScreen(
                         onClick = { showExitConfirmDialog = false },
                         modifier = Modifier.testTag("exit_dialog_cancel_button")
                     ) {
-                        Text("Seguir editando", color = TextSecondary)
+                        Text(stringResource(R.string.exit_dialog_keep_editing), color = TextSecondary)
                     }
                     TextButton(
                         onClick = {
@@ -198,7 +198,7 @@ fun EditorScreen(
                         },
                         modifier = Modifier.testTag("exit_dialog_discard_button")
                     ) {
-                        Text("Salir", color = StudioRose)
+                        Text(stringResource(R.string.exit_dialog_discard), color = StudioRose)
                     }
                 }
             }
@@ -288,7 +288,7 @@ fun EditorScreen(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = state.metadata?.displayName ?: "Editor",
+                        text = state.metadata?.displayName ?: stringResource(R.string.editor_default_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = TextPrimary,
                         maxLines = 1,
@@ -387,20 +387,27 @@ fun EditorScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.WarningAmber,
-                                    contentDescription = "Advertencia de extensión",
+                                    contentDescription = stringResource(R.string.cd_extension_warning),
                                     tint = StudioAmber,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Extensión incorrecta (.${mismatch.declaredExtension} → ${mismatch.actualFormat})",
+                                        text = stringResource(
+                                            R.string.mismatch_banner_title,
+                                            mismatch.declaredExtension,
+                                            mismatch.actualFormat
+                                        ),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = StudioAmber,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "El archivo real es ${mismatch.actualFormat}. Corrige el formato para exportarlo bien.",
+                                        text = stringResource(
+                                            R.string.mismatch_banner_desc,
+                                            mismatch.actualFormat
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = TextPrimary.copy(alpha = 0.85f),
                                         maxLines = 2
@@ -417,7 +424,7 @@ fun EditorScreen(
                                         .height(48.dp)
                                         .testTag("fix_extension_button")
                                 ) {
-                                    Text("Corregir", style = MaterialTheme.typography.labelMedium)
+                                    Text(stringResource(R.string.action_fix), style = MaterialTheme.typography.labelMedium)
                                 }
                                 IconButton(
                                     onClick = viewModel::dismissExtensionMismatchBanner,
@@ -425,7 +432,7 @@ fun EditorScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Ocultar aviso",
+                                        contentDescription = stringResource(R.string.action_dismiss_notice),
                                         tint = TextSecondary,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -703,14 +710,15 @@ private fun ToolDockItem(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
+            val toolLabel = stringResource(tool.labelResId)
             Icon(
                 imageVector = toolIconFor(tool),
-                contentDescription = tool.labelRes,
+                contentDescription = toolLabel,
                 tint = if (selected) StudioCyan else TextSecondary,
                 modifier = Modifier.size(20.dp)
             )
             Text(
-                text = tool.labelRes,
+                text = toolLabel,
                 fontSize = 11.sp,
                 color = if (selected) StudioCyan else TextSecondary,
                 maxLines = 1,

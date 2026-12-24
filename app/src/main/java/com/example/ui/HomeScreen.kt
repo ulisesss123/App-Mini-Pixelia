@@ -118,16 +118,54 @@ fun HomeScreen(
         )
     }
 
-    val quickTools = remember {
-        listOf(
-            QuickToolItem("Convertir", "JPG, PNG, WEBP, PDF…", Icons.Rounded.SwapHoriz, StudioCyan, EditorTool.EXPORT, "quick_convert_card"),
-            QuickToolItem("Quitar fondo", "Auto IA y varita mágica", Icons.Rounded.AutoFixHigh, StudioTeal, EditorTool.CUTOUT, "quick_cutout_card"),
-            QuickToolItem("Comprimir", "Reduce peso al instante", Icons.Rounded.Compress, StudioAmber, EditorTool.EXPORT, "quick_compress_card"),
-            QuickToolItem("Recortar", "Ratios, giro y volteo", Icons.Rounded.Crop, StudioRose, EditorTool.CROP, "quick_crop_card"),
-            QuickToolItem("Filtros y color", "12 looks y ajustes finos", Icons.Rounded.Tune, StudioEmerald, EditorTool.FILTERS),
-            QuickToolItem("Texto y dibujo", "Capas, neón y pinceles", Icons.Rounded.Brush, Color(0xFFA78BFA), EditorTool.DRAW)
+    val quickTools = listOf(
+        QuickToolItem(
+            stringResource(R.string.quick_convert_title),
+            stringResource(R.string.quick_convert_subtitle),
+            Icons.Rounded.SwapHoriz,
+            StudioCyan,
+            EditorTool.EXPORT,
+            "quick_convert_card"
+        ),
+        QuickToolItem(
+            stringResource(R.string.quick_cutout_title),
+            stringResource(R.string.quick_cutout_subtitle),
+            Icons.Rounded.AutoFixHigh,
+            StudioTeal,
+            EditorTool.CUTOUT,
+            "quick_cutout_card"
+        ),
+        QuickToolItem(
+            stringResource(R.string.quick_compress_title),
+            stringResource(R.string.quick_compress_subtitle),
+            Icons.Rounded.Compress,
+            StudioAmber,
+            EditorTool.EXPORT,
+            "quick_compress_card"
+        ),
+        QuickToolItem(
+            stringResource(R.string.quick_crop_title),
+            stringResource(R.string.quick_crop_subtitle),
+            Icons.Rounded.Crop,
+            StudioRose,
+            EditorTool.CROP,
+            "quick_crop_card"
+        ),
+        QuickToolItem(
+            stringResource(R.string.quick_filters_title),
+            stringResource(R.string.quick_filters_subtitle),
+            Icons.Rounded.Tune,
+            StudioEmerald,
+            EditorTool.FILTERS
+        ),
+        QuickToolItem(
+            stringResource(R.string.quick_draw_title),
+            stringResource(R.string.quick_draw_subtitle),
+            Icons.Rounded.Brush,
+            Color(0xFFA78BFA),
+            EditorTool.DRAW
         )
-    }
+    )
 
     BoxWithConstraints(
         modifier = Modifier
@@ -261,7 +299,7 @@ private fun HomeBrandBar() {
             border = BorderStroke(1.dp, StudioCyan.copy(alpha = 0.35f))
         ) {
             Text(
-                text = "PRO",
+                text = stringResource(R.string.badge_pro),
                 style = MaterialTheme.typography.labelSmall,
                 color = StudioCyan,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -435,23 +473,23 @@ private fun ConvertModeDialog(
         containerColor = ElevatedCard,
         title = {
             Text(
-                text = "¿Qué deseas convertir?",
+                text = stringResource(R.string.convert_dialog_title),
                 color = TextPrimary
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ConvertOptionRow(
-                    title = "Solo una imagen",
-                    subtitle = "Convierte a JPG, PNG, WEBP, BMP, TIFF, ICO, PDF o SVG",
+                    title = stringResource(R.string.convert_single_title),
+                    subtitle = stringResource(R.string.convert_single_subtitle),
                     icon = Icons.Rounded.SwapHoriz,
                     accent = StudioCyan,
                     testTag = "convert_single_option",
                     onClick = onSingleImage
                 )
                 ConvertOptionRow(
-                    title = "Varias imágenes a PDF",
-                    subtitle = "Selecciona varias fotos, ordénalas y crea un solo documento PDF",
+                    title = stringResource(R.string.convert_multi_title),
+                    subtitle = stringResource(R.string.convert_multi_subtitle),
                     icon = Icons.Rounded.PictureAsPdf,
                     accent = StudioAmber,
                     testTag = "convert_multi_pdf_option",
@@ -462,7 +500,7 @@ private fun ConvertModeDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar", color = TextSecondary)
+                Text(stringResource(R.string.action_cancel), color = TextSecondary)
             }
         }
     )
@@ -558,7 +596,7 @@ private fun HomeSampleCard(onOpenSample: () -> Unit) {
                     color = TextPrimary
                 )
                 Text(
-                    text = "Ideal para probar filtros, recorte y eliminación de fondo",
+                    text = stringResource(R.string.sample_card_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                     maxLines = 2
